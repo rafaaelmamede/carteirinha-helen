@@ -55,7 +55,7 @@ const BICHOS = {
   caranguejo: ['Caranguejo', '#EE8E80', '<path fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" d="M6 15l-3.500 1M6.500 17.500l-3 2.500M18 15l3.500 1M17.500 17.500l3 2.500M6 12L4 9M18 12l2-3M9.500 10V7M14.500 10V7"/><ellipse cx="12" cy="14.500" rx="7" ry="5" fill="currentColor"/><path fill="currentColor" d="M4.500 9.500C1.500 9.500.8 6 2.500 3.500L4 6l2-2.500c1.500 2.500.5 6-1.500 6zM19.500 9.500c3 0 3.700-3.500 2-6L20 6l-2-2.500c-1.500 2.500-.5 6 1.500 6z"/><circle cx="9.500" cy="6.500" r="1.500" fill="currentColor"/><circle cx="14.500" cy="6.500" r="1.500" fill="currentColor"/><path fill="none" stroke="var(--cor)" stroke-width="1.200" stroke-linecap="round" d="M9.500 15.500c1.500 1.300 3.500 1.300 5 0"/>'],
   estrela: ['Estrela-do-mar', '#D3C3EE', '<path fill="currentColor" stroke="currentColor" stroke-width="2.500" stroke-linejoin="round" d="M12 3l2.700 6 6.300.7-4.700 4.300 1.300 6.500-5.600-3.300-5.600 3.300L7.700 14 3 9.700 9.300 9z"/><g fill="var(--cor)"><circle cx="10" cy="12" r="1.100"/><circle cx="14" cy="12" r="1.100"/><circle cx="12" cy="6" r=".7"/><circle cx="7" cy="18" r=".7"/><circle cx="17" cy="18" r=".7"/></g>']
 };
-const vazio = () => ({ v: 1, nome: 'Helen', pronto: false, exemplo: false, inicial: 0, lanc: [], contas: [], limites: {}, metas: [], comp: [], tarefas: [], desejos: [], datas: [], bilhetes: [], fechou: '' });
+const vazio = () => ({ v: 1, nome: 'Helen', pronto: false, exemplo: false, inicial: 0, lanc: [], contas: [], limites: {}, metas: [], comp: [], tarefas: [], desejos: [], datas: [], bilhetes: [], fechou: '', bichos: {} });
 /** Cópias antigas não têm as listas novas. */
 const completa = (d) => ({ ...vazio(), ...d });
 
@@ -76,6 +76,7 @@ function valido(d) {
     && lista(d.desejos ?? [], (x) => ehTxt(x.nome) && ehInt(x.valor) && x.valor > 0)
     && lista(d.datas ?? [], (x) => ehTxt(x.nome) && ehData(x.data))
     && lista(d.bilhetes ?? [], (x) => ehTxt(x.txt) && (!x.data || ehData(x.data)))
+    && Object.values(d.bichos ?? {}).every((x) => x && Number.isFinite(x.em) && Number.isFinite(x.nivel) && ehTxt(x.com))
     && !!d.limites && typeof d.limites === 'object' && Object.values(d.limites).every(ehInt);
 }
 let leituraFalhou = false;
@@ -420,7 +421,54 @@ function pintarCeu() {
   if (c.dataset.fase !== fase) { c.dataset.fase = fase; a.innerHTML = noite ? LUA : SOL; Gato.luz(FASES[fase]); }
   a.style.setProperty('--x', f.toFixed(3)); a.style.setProperty('--y', (1 - Math.sin(Math.PI * f)).toFixed(3));
 }
-setInterval(() => { pintarCeu(); const t = $('.capa h1'); if (t && S.pronto) t.textContent = `${saudacao()}, ${S.nome}`; }, 60000);
+setInterval(() => { pintarCeu(); if ($('.capa')) mostrarHumor(); const t = $('.capa h1'); if (t && S.pronto) t.textContent = `${saudacao()}, ${S.nome}`; }, 60000);
+
+/* ---------- Comida, fome e humor ----------
+ * Cada refeição enche 60 de 100, e a barriga esvazia em 48 horas. Com menos de 25, o bicho fica com fome.
+ * O humor soma a barriga com um agrado por conta paga no mês. */
+const COMIDAS = { akira: [['racao', 'Ração'], ['sache', 'Sachê'], ['peixe', 'Peixe']], cutico: [['fruta', 'Fruta'], ['castanha', 'Castanha'], ['milho', 'Milho']] };
+const NOME_BICHO = { akira: 'Akira', cutico: 'Cutico' };
+const contasPagasNoMes = () => doMes(mesDe(hoje())).filter((l) => l.contaId && l.tipo === 'saida' && l.pago).length;
+const barriga = (k) => { const b = S.bichos[k]; return b ? Math.max(0, Math.min(100, b.nivel - Math.max(0, Date.now() - b.em) / 36e5 / 48 * 100)) : 50; };
+function humor(k) {
+  const b = barriga(k), fome = b < 25;
+  return { fome, cheio: b > 85, feliz: !fome && b + Math.min(25, contasPagasNoMes() * 5) >= 70 };
+}
+const comidaDe = (k) => (COMIDAS[k].some(([c]) => c === S.bichos[k]?.com) ? S.bichos[k].com : COMIDAS[k][0][0]);
+const mostrarHumor = () => Gato.estado(Object.fromEntries(Object.keys(COMIDAS).map((k) => { const h = humor(k); return [k, { fome: h.fome, feliz: h.feliz, comida: comidaDe(k) }]; })));
+let tCardapio;
+function fecharCardapio() { clearTimeout(tCardapio); $('.cardapio')?.remove(); }
+function abrirCardapio(k) {
+  const caixa = $('.gato');
+  if (!caixa) return;
+  fecharCardapio();
+  const h = humor(k), como = h.cheio ? 'está satisfeito' : h.fome ? 'está com fome' : h.feliz ? 'está feliz' : 'está tranquilo', d = document.createElement('div');
+  d.className = 'cardapio'; d.style.setProperty('--onde', Gato.onde(k));
+  d.innerHTML = `<p role="status">${NOME_BICHO[k]} ${como}</p>${h.cheio ? '' : `<div>${COMIDAS[k].map(([c, n]) => `<button aria-label="Dar ${n.toLowerCase()} ao ${NOME_BICHO[k]}" title="${n}" ${at({ a: 'comida', k, c })}>${pixel(c, 3)}</button>`).join('')}</div>`}`;
+  caixa.append(d);
+  if (document.activeElement?.classList.contains('nome-bicho')) $('button', d)?.focus();
+  if (k === 'akira') Gato.esperar(h.cheio ? 6 : 9);
+  tCardapio = setTimeout(fecharCardapio, h.cheio ? 3000 : 9000);
+}
+function alimentar(k, com) {
+  if (humor(k).cheio) return;
+  S.bichos = { ...S.bichos, [k]: { em: Date.now(), nivel: Math.min(100, Math.round(barriga(k)) + 60), com } };
+  if (!gravar()) avisar('O navegador não deixou salvar. Baixe uma cópia em Ajustes.');
+  fecharCardapio();
+  const s = Gato.comer(k, com);
+  setTimeout(() => {
+    mostrarHumor();
+    const caixa = $('.gato');
+    if (!caixa) return;
+    const c = document.createElement('div');
+    c.className = 'coracoes'; c.setAttribute('aria-hidden', 'true'); c.style.left = Gato.onde(k);
+    c.innerHTML = pixel('coracao', 4) + pixel('coracao', 3) + pixel('coracao', 4);
+    caixa.append(c); setTimeout(() => c.remove(), 2600);
+  }, s * 1000);
+}
+Gato.tocar(abrirCardapio);
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.gato')) fecharCardapio(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharCardapio(); });
 
 /* ---------- Bilhetes na garrafa ---------- */
 const bilhetesAbertos = () => S.bilhetes.filter((b) => !b.data || b.data <= hoje());
@@ -453,12 +501,19 @@ const telaEscrever = () => `<div class="miolo" style="max-width:640px"><div clas
 
 /* Pixel art da areia: cada letra é um pixel. */
 const PIXEL = {
+  racao: ['..........', '..c..C....', '.ccc.CC.c.', '.cCccccccc', 'rrrrrrrrrr', 'rRRRRRRRRr', '.rrrrrrrr.', '..rrrrrr..'],
+  sache: ['.rrrrrrrr.', '.rwrwrwrr.', '.rrrrrrrr.', '.raaaaaar.', '.rakaakar.', '.raaaaaar.', '.rraaaarr.', '.rrrrrrrr.'],
+  peixe: ['..........', '...bbbb..b', '.bbbbbbbbb', 'bkbbbbbbb.', 'bbbnnnbbb.', '.bnnnnbbbb', '...nnn...b', '..........'],
+  fruta: ['.....t....', '....tFF...', '..fftff...', '.fGffffff.', '.fGffffFf.', '.ffffffFf.', '..ffffFf..', '...ffff...'],
+  castanha: ['..........', '...CCCC...', '..CcccCC..', '.CcccccCC.', '.CccccccC.', '.PPPPPPPP.', '..PpppPP..', '...PPPP...'],
+  milho: ['....aa....', '...aAaa...', '...AaAa...', '.f.aAaA.f.', '.ffAaAaff.', '..fFaAFf..', '..ffFFff..', '....ff....'],
+  coracao: ['.rr..rr.', 'rRRrrrrr', 'rRrrrrrr', 'rrrrrrrr', '.rrrrrr.', '..rrrr..', '...rr...'],
   nuvem: ['......wwww......', '....wwwwwwww....', '..wwwwwwwwwwwww.', 'wwwwwwwwwwwwwwww', '.nnnnnnnnnnnnnn.'],
   garrafa: ['............................', '...vvvvvvvvvvvvvv...........', '..vggggggggggggggvv.........', '.vgGppppppppppggggvvvvvv....', '.vggpPPPPPPPPpggggggggvtttt.', '.vggppppppppppggggggggvtttt.', '.vggpPPPPPPppgggggvvvvvv....', '..vggggggggggggggvv.........', '...vvvvvvvvvvvvvv...........'],
   caranguejo: ['rr.........rr', 'r.r.......r.r', 'rrr.w...w.rrr', '.rr.k...k.rr.', '..r.r...r.r..', '..rrrrrrrrr..', '...rRRRRRr...', '.rrrRRRRRrrr.', 'r..rrrrrrr..r', '..r.r...r.r..'],
   guarda: ['..........b..........', '......rrrwwwrrr......', '...bbrrrrwwwrrrrbb...', '..bbbrrrwwwwwrrrbbb..', '.bbbbrrrwwwwwrrrbbbb.', 'bbbbrrrrwwwwwrrrrbbbb', 'b..brr..rwwwr..rrb..b', '..........t..........', '..........t..........', '..........t..........', '..........t..........', '..........t..........', '..........t..........']
 };
-const TINTA = { r: '#D9485F', R: '#F07A83', w: '#FFFFFF', k: '#142B28', b: '#2F8FC4', t: '#855A35', n: '#E3F1F5', v: '#2E8F7B', g: '#9FD9C8', G: '#E6FAF3', p: '#FFF6DE', P: '#C9A970' };
+const TINTA = { r: '#D9485F', R: '#F07A83', w: '#FFFFFF', k: '#142B28', b: '#2F8FC4', t: '#855A35', n: '#E3F1F5', v: '#2E8F7B', g: '#9FD9C8', G: '#E6FAF3', p: '#FFF6DE', P: '#C9A970', a: '#F4C245', A: '#FBDD7E', c: '#B5743A', C: '#7D4A20', f: '#8DB83F', F: '#5F8A2A' };
 const pixel = (n, t = 4) => { const g = PIXEL[n], w = g[0].length; return `<svg width="${w * t}" height="${g.length * t}" viewBox="0 0 ${w} ${g.length}" shape-rendering="crispEdges">${g.map((l, y) => [...l].map((c, x) => (TINTA[c] ? `<path fill="${TINTA[c]}" d="M${x} ${y}h1v1h-1z"/>` : '')).join('')).join('')}</svg>`; };
 $('#bichos-praia').innerHTML = pixel('caranguejo', 4) + pixel('guarda', 5);
 
@@ -475,8 +530,9 @@ function render() {
   if ($('.gato')) {
     Gato.montar($('.gato'));
     pintarCeu();
+    mostrarHumor();
     /* Uma frutinha para o Cutico por conta paga no mês. */
-    Gato.frutas(doMes(mesDe(hoje())).filter((l) => l.contaId && l.tipo === 'saida' && l.pago).length);
+    Gato.frutas(contasPagasNoMes());
     if (U.festa) { U.festa = false; Gato.acordar(); }
   }
   if (S.pronto && U.tela === 'inicio') desenharGrafico();
@@ -844,6 +900,7 @@ const ACOES = {
   'limpar-exemplo': () => { const n = S.nome, b = S.bilhetes.filter((x) => !x.exemplo); mudar(() => { S = vazio(); S.nome = n; S.bilhetes = b; }, 'Exemplos apagados', true); formSaldo(true); },
   'novo-lanc': (d) => formLanc(null, d.tipo), lanc: (d) => formLanc(d.id), conta: (d) => formConta(d.id), quitar: formQuitar, limite: (d) => formLimite(d.cat), meta: (d) => formMeta(d.id), aporte: (d) => formAporte(d.id, !!d.tirar),
   'novo-comp': (d) => formComp(null, d.d), comp: (d) => formComp(d.id, d.d), desejo: (d) => formDesejo(d.id), comprei: (d) => formComprei(d.id), data: (d) => formData(d.id), fechamento: (d) => fechamento(d.m),
+  comida: (d) => alimentar(d.k, d.c),
   garrafa: () => { const l = bilhetesAbertos(), i = l.findIndex((b) => !b.lido); lerBilhete(i < 0 ? l.length - 1 : i); }, tarefa: (d) => formTarefa(d.id),
   mes: (d) => { U[d.k] = somaMes(U[d.k], +d.n); if (d.k === 'calMes') U.dia = U.calMes === mesDe(hoje()) ? hoje() : U.calMes + '-01'; render(); },
   ano: (d) => { U.ano += +d.n; render(); }, hoje: () => { U.dia = hoje(); U.calMes = mesDe(U.dia); render(); },

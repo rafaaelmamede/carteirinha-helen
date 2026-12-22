@@ -12,7 +12,7 @@ const Gato = (() => {
     flor: '#FF5F82', flor2: '#FF8FA5', bigode: '#FFFFFF', sombra: '#CDA968',
     pelo1: '#B26C2C', pelo2: '#94581F', pelo3: '#CB8436', pelo4: '#774719', anca: '#D47E2B', barriga: '#E3A650', queixo: '#F0CD94', coroa: '#4B4A54', coroa2: '#5F5A60',
     pata: '#5B392A', pata2: '#6E4735', orelhaC: '#F2A99B', orelhaC2: '#D98875', nariz: '#C98478', olho: '#17110F', palpebra: '#D9A873', fruta: '#8DB83F', fruta2: '#6C9630', polpa: '#F3EBC2',
-    costas: '#6B4526', anca2: '#E8953C', garra: '#D9C4A6', iris3: '#4A2A18', veia: '#CC7A6B', narina: '#5A3029', cilio: '#4B2C16'
+    costas: '#6B4526', anca2: '#E8953C', garra: '#D9C4A6', iris3: '#4A2A18', veia: '#CC7A6B', narina: '#5A3029', cilio: '#4B2C16', ouroClaro: '#FBDD7E', peixe: '#6FA3BF', peixe2: '#CFE0E6'
   }).map(([k, v]) => [k, rgb(v)]));
   const acaso = (x, y, z) => { const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - Math.floor(s); };
 
@@ -95,7 +95,8 @@ const Gato = (() => {
     return x * x + z * z + dy * dy < r * r ? (i >= 5 ? alvo(x, y, z) : pelo(x, y, z)) : null;
   });
 
-  /* ---------- Cutico, a cutia ---------- */
+  /* ---------- Cutico, a cutia ----------
+   * É filhote (menor, com cabeça e olhos grandes) e não tem a perna traseira direita: o quadril é liso, coberto de pelo. */
   /** Os cubinhos do Cutico são menores que os do Akira, para caberem dedos, garras e pelo. */
   const K = 1.6;
   const fino = (cx, f) => molda(cx.map((v) => Math.round(v * K)), (i, j, k) => f(i / K, j / K, k / K, i, j, k));
@@ -115,30 +116,26 @@ const Gato = (() => {
   }
   function corpoCutia() {
     return fino([-15, 15, 0, 35, -22, 22], (x, y, z, i, j, k) => {
-      const ax = Math.abs(x), a = acaso(i, j, k), escuro = a > 0.72 ? C.pata2 : C.pata;
+      const ax = Math.abs(x), semPerna = x < 0, a = acaso(i, j, k), escuro = a > 0.72 ? C.pata2 : C.pata;
       /* dedos em volta da frutinha */
       for (let d = 0; d < 4; d++) {
         const p = [2.7, 24.6 + d * 1.25, 16.6], f = [1.9, 25 + d * 0.95, 19];
         if (ate(ax, y, z, p, f) < 0.62) return d % 2 ? C.pata2 : C.pata;
       }
-      /* frutinha mordida */
-      const fr = q(x, y, z, 0, 27, 18.2, 2.9, 3, 2.9), mord = q(x, y, z, 0, 30, 19.6, 1.9, 1.6, 1.9);
-      if (fr < 1 && mord > 1) return mord < 1.7 ? C.polpa : a > 0.7 ? C.fruta2 : C.fruta;
       if (q(ax, y, z, 2.9, 25.4, 15.9, 1.5, 2.2, 1.6) < 1) return escuro;
       if (ate(ax, y, z, [6.2, 16.8, 10], [3, 24.4, 15.4]) < 1.55) return y < 19 && a > 0.5 ? C.pelo4 : escuro;
       if (ate(ax, y, z, [6.8, 20.5, 4], [6.2, 16.8, 9.6]) < 2.5) return z > 9 && a > 0.4 ? C.pelo4 : rajado(x, y, z, i, j, k);
       /* pés compridos, três dedos e garras */
-      for (const d of [-1.7, 0, 1.7]) if (ate(ax, y, z, [7.4 + d * 0.8, 0.9, 10], [7.6 + d * 1.2, 0.6, d ? 15.6 : 16.8]) < 0.95) return z > (d ? 15.4 : 16.6) ? C.garra : d ? C.pata : C.pata2;
-      if (q(ax, y, z, 7.4, 1.2, 6, 2.6, 2, 7.4) < 1) return escuro;
+      if (!semPerna) for (const d of [-1.7, 0, 1.7]) if (ate(ax, y, z, [7.4 + d * 0.8, 0.9, 10], [7.6 + d * 1.2, 0.6, d ? 15.6 : 16.8]) < 0.95) return z > (d ? 15.4 : 16.6) ? C.garra : d ? C.pata : C.pata2;
+      if (!semPerna && q(ax, y, z, 7.4, 1.2, 6, 2.6, 2, 7.4) < 1) return escuro;
       if (q(x, y, z, 0, 7.5, -19, 1.5, 1.5, 2.4) < 1) return C.costas;
-      /* joelho e canela à frente da barriga: sem eles, o pé do lado de lá parecia solto */
       const joelho = q(ax, y, z, 7.6, 6.6, 5.6, 3.7, 5.6, 5.2);
-      if (joelho < 1) return y < 2.6 + a * 1.6 ? escuro : joelho > 0.8 && ax < 5.4 && a > 0.4 ? C.pelo4 : rajado(x, y, z, i, j, k);
-      const coxa = q(ax, y, z, 8.4, 8, -0.5, 4.6, 7.7, 8.5);
+      if (!semPerna && joelho < 1) return y < 2.6 + a * 1.6 ? escuro : joelho > 0.8 && ax < 5.4 && a > 0.4 ? C.pelo4 : rajado(x, y, z, i, j, k);
+      const coxa = semPerna ? q(ax, y, z, 6.4, 8.6, -4, 4.4, 5.8, 6.6) : q(ax, y, z, 8.4, 8, -0.5, 4.6, 7.7, 8.5);
       if (funde(q(x, y, z, 0, 12.6, -6, 10.4, 12.3, 12.8), q(x, y, z, 0, 20, 1, 7.5, 11, 7.3), q(x, y, z, 0, 28.5, 3.3, 5.4, 6.8, 5.4), coxa)) {
         if (z > 2.5 && y > 3 && ax < 4.4 + acaso(i, j, 2) * 1.6) return y > 24.5 ? (a > 0.75 ? C.barriga : C.queixo) : a > 0.8 ? C.pelo3 : a > 0.3 ? C.barriga : C.anca2;
         /* dobra que separa a coxa da barriga */
-        if (coxa > 1.12 && coxa < 1.42 && ax > 7 && y > 5 && z > -6) return a > 0.35 ? C.pelo4 : C.pelo2;
+        if (!semPerna && coxa > 1.12 && coxa < 1.42 && ax > 7 && y > 5 && z > -6) return a > 0.35 ? C.pelo4 : C.pelo2;
         return rajado(x, y, z, i, j, k);
       }
       return null;
@@ -154,8 +151,8 @@ const Gato = (() => {
         if (z < zf - 0.7) return z < zf - 1.5 ? C.pelo2 : oy < -1.8 ? C.orelhaC2 : Math.abs(ox - oy * 0.25) < 0.35 && oy < 2 ? C.veia : C.orelhaC;
         return null;
       }
-      const ez = z - 8.8, ey = y - 36.5, e = (ez / 2.6) ** 2 + ((ey + ez * 0.12) / 2.15) ** 2;
-      const olho = q(ax, y, z, 4.7, 36.5, 8.8, 1.5, 2.2, 2.6) < 1, queixo = q(x, y, z, 0, 30.2, 13.5, 2.5, 1.7, 4.8) < 1;
+      const ez = z - 8.8, ey = y - 36.5, e = (ez / 2.9) ** 2 + ((ey + ez * 0.12) / 2.6) ** 2;
+      const olho = q(ax, y, z, 4.7, 36.5, 8.8, 1.6, 2.6, 2.9) < 1, queixo = q(x, y, z, 0, 30.2, 13.5, 2.5, 1.7, 4.8) < 1;
       const cabeca = funde(q(x, y, z, 0, 35.4, 4.5, 6.6, 6.6, 7.6), q(x, y, z, 0, 33.7, 12, 4.4, 4.5, 6.4), q(x, y, z, 0, 33, 17.2, 3, 3, 3.6), q(ax, y, z, 3.7, 32, 7.8, 3.5, 4, 5.2));
       if (!cabeca && !queixo && !(olho && aberto)) return null;
       if (ax > 2.8) {
@@ -177,6 +174,19 @@ const Gato = (() => {
       return rajado(x, 0, Math.max(0, z), i, j, k);
     });
   }
+  /** O que o Cutico segura nas mãos. */
+  const naMao = {
+    fruta: (x, y, z, i, j, k) => { const m = q(x, y, z, 0, 30, 19.6, 1.9, 1.6, 1.9); return q(x, y, z, 0, 27, 18.2, 2.9, 3, 2.9) < 1 && m > 1 ? (m < 1.7 ? C.polpa : acaso(i, j, k) > 0.7 ? C.fruta2 : C.fruta) : null; },
+    castanha: (x, y, z, i, j, k) => (q(x, y, z, 0, 27, 18.2, 2.5, 3.1, 2.5) < 1 ? (y > 28.8 ? C.garra : acaso(i, j, k) > 0.7 ? C.pelo4 : C.pelo2) : null),
+    milho: (x, y, z, i, j) => (q(x, y, z, 0, 28, 18.4, 2, 4.6, 2) < 1 ? ((i + j) & 1 ? C.ouro : C.ouroClaro) : q(x, y, z, 0, 25, 18.4, 2.7, 2.6, 2.7) < 1 ? C.fruta2 : null)
+  };
+  /* ---------- Tigela do Akira ---------- */
+  const tigela = () => fino([-7, 7, 0, 5, -7, 7], (x, y, z) => { const r = Math.hypot(x, z), R = 4.8 + y * 0.3; return r < R && (r > R - 1.1 || y < 0.8) && y < 3.6 ? (y > 2.9 ? C.flor2 : C.coleira) : null; });
+  const naTigela = {
+    racao: (x, y, z, i, j, k) => (Math.hypot(x, z) < 4.8 && y < 3 + acaso(i, 1, k) * 1.4 ? (acaso(i, j, k) > 0.5 ? C.pelo2 : C.pelo4) : null),
+    sache: (x, y, z, i, j, k) => (Math.hypot(x, z) < 4.8 && y < 3.2 + acaso(i >> 1, 2, k >> 1) * 1.1 ? (acaso(i >> 1, j, k >> 1) > 0.5 ? C.nariz : C.orelhaC2) : null),
+    peixe: (x, y, z) => (q(x, y, z, -0.6, 4, 0, 3.8, 1.7, 1.7) < 1 ? (x < -2.6 && y > 4 && Math.abs(z) > 0.6 ? C.pupila : y > 4.4 ? C.peixe : C.peixe2) : x > 2.6 && x < 6 && Math.abs(z) < 0.7 && Math.abs(y - 4) < (x - 2) * 0.7 ? C.peixe : null)
+  };
   /** Sombra no chão: uma mancha de areia mais escura. */
   const sombra = (rx1, rz1, cz) => molda([-24, 24, -1, -1, -30, 34], (x, y, z) => ((x / rx1) ** 2 + ((z - cz) / rz1) ** 2 < 1 ? C.sombra : null));
 
@@ -235,11 +245,14 @@ const Gato = (() => {
   const persp = (f, asp, n, l) => { const t = 1 / Math.tan(f / 2); return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (l + n) / (n - l), -1, 0, 0, (2 * l * n) / (n - l), 0]); };
 
   /* ---------- Cena ---------- */
-  let tela, nomes, gl, P, uM, quadro = 0, falhou = false, visivel = false, ultimo = 0;
+  let tela, nomes, aoTocar = () => {}, gl, P, uM, quadro = 0, falhou = false, visivel = false, ultimo = 0;
   /** Cada bicho gira, pula e pisca por conta própria. */
-  const novo = (nome, x, giro) => ({ nome, x, giro, olhaX: 0, olhaY: 0, ox: 0, oy: 0, pulo: -9, fecha: -9, pisca: 2 + Math.random() * 3, pecas: null, pe: 0, acorda: -9, visto: 0 });
-  const akira = novo('Akira', -20, 0.55), cutico = novo('Cutico', 29, -0.62), TURMA = [akira, cutico];
+  const novo = (nome, x, giro) => ({ nome, x, giro, olhaX: 0, olhaY: 0, ox: 0, oy: 0, pulo: -9, fecha: -9, pisca: 2 + Math.random() * 3, pecas: null, pe: 0, acorda: -9, visto: 0, come: -9, fome: false, feliz: false, comida: '' });
+  const akira = novo('Akira', -20, 0.55), cutico = novo('Cutico', 28, 0.2), TURMA = [akira, cutico];
+  const FILHOTE = 0.8, COMENDO = 3.2; // tamanho do Cutico e segundos de refeição
   const ACORDADO = 6, LEVANTA = 0.9; // segundos de pé e duração do movimento
+  /* Frutas empilhadas ao lado do Cutico, sem cobrir a pata dele. */
+  const PILHA = [[40, 0, 5], [44.4, 0, 5], [42.2, 0, 9], [42.2, 3.6, 6], [42.2, 0, 1], [45.5, 0, 9]];
   let tom = [1, 1, 1], nFrutas = null, frutaM; const frutas = [];
   const calmo = matchMedia('(prefers-reduced-motion: reduce)');
   const VS = `#version 300 es
@@ -260,7 +273,7 @@ const Gato = (() => {
     tela.className = 'gato-tela';
     tela.tabIndex = 0;
     tela.setAttribute('role', 'img');
-    tela.setAttribute('aria-label', 'Akira, um gato frajola com um hibisco na orelha, dormindo na areia, e Cutico, uma cutia comendo uma frutinha. Use as setas para girar e Enter para acordar o Akira.');
+    tela.setAttribute('aria-label', 'Akira, um gato frajola com um hibisco na orelha, dormindo na areia, e Cutico, um filhote de cutia sem a perna traseira direita. Use as setas para girar. Os botões com os nomes acordam e alimentam cada um.');
     gl = tela.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true });
     if (!gl) return false;
     const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(P, x); };
@@ -286,7 +299,11 @@ const Gato = (() => {
     cutico.pecas = monta(corpoCutia(), cabecaCutia(true), cabecaCutia(false), [3 * K, 17 * K, [[33.6 * K, 0.16], [32.8 * K, 0], [32 * K, -0.16]], 13, 0.17], sombra(14, 18, -3));
     const fr = fino([-4, 4, 0, 8, -4, 4], (x, y, z, i, j, k) => (Math.abs(x) < 0.5 && Math.abs(z) < 0.5 && y > 4.6 && y < 6.6 ? C.pata : ate(x, y, z, [0.6, 6, 0], [2.8, 6.6, 0.4]) < 0.8 ? C.fruta2 : q(x, y, z, 0, 2.5, 0, 2.9, 2.7, 2.9) < 1 ? (acaso(i, j, k) > 0.7 ? C.fruta2 : C.fruta) : null));
     frutaM = manda(malha(fr, fr));
-    nomes = TURMA.map((b) => { const s = document.createElement('span'); s.className = 'nome-bicho'; s.textContent = b.nome; return s; });
+    nomes = TURMA.map((b) => { const s = document.createElement('button'); s.type = 'button'; s.className = 'nome-bicho'; s.onclick = () => toca(b); return s; });
+    const pecas = (o, cx) => Object.fromEntries(Object.entries(o).map(([k, f]) => { const v = fino(cx, f); return [k, manda(malha(v, v))]; }));
+    cutico.pecas.mao = pecas(naMao, [-4, 4, 22, 34, 14, 23]); akira.pecas.pote = pecas(naTigela, [-6, 7, 1, 7, -5, 5]);
+    const tg = tigela(); akira.pecas.tigela = manda(malha(tg, tg));
+    rotulos();
     eventos();
     return true;
   }
@@ -309,7 +326,7 @@ const Gato = (() => {
     const mini = esc3(1 / K, 1 / K, 1 / K);
     frutas.forEach((q, i) => {
       const s = calmo.matches ? 9 : t - q.em, y = s < 0 ? 60 : s < 0.5 ? 60 * (1 - (s / 0.5) ** 2) : s < 0.85 ? 6 * Math.sin(((s - 0.5) / 0.35) * Math.PI) : 0;
-      if (s > 0) poe(frutaM, vezes(mov(16 + i * 5.6, y, 23 + (i % 2) * 2.5), ry(i * 1.3), mini));
+      if (s > 0) poe(frutaM, vezes(mov(PILHA[i][0], y + PILHA[i][1], PILHA[i][2]), ry(i * 1.3), esc3(0.68, 0.68, 0.68), mini));
     });
     if (!calmo.matches) pede();
   }
@@ -323,35 +340,44 @@ const Gato = (() => {
   function segue(b) { b.olhaX += (b.ox - b.olhaX) * 0.12; b.olhaY += (b.oy - b.olhaY) * 0.12; }
   function desenhaCutico(b, t) {
     segue(b);
-    const base = vezes(mov(b.x, 0, 0), ry(b.giro)), tudo = vezes(base, mov(0, salto(b, t), 0), esc3(1, 1 + Math.sin(t * 2.7) * 0.008, 1)), mini = esc3(1 / K, 1 / K, 1 / K), carinho = t < b.fecha;
+    const base = vezes(mov(b.x, 0, 0), ry(b.giro), esc3(FILHOTE, FILHOTE, FILHOTE)), mini = esc3(1 / K, 1 / K, 1 / K), carinho = t < b.fecha, comendo = performance.now() / 1000 < b.come;
+    /* Feliz, dá uns pulinhos sozinho. */
+    if (b.feliz && !calmo.matches && t > b.pulo + 9) b.pulo = t;
+    const tudo = vezes(base, mov(0, salto(b, t), 0), esc3(1, 1 + Math.sin(t * (b.fome ? 1.5 : 2.7)) * 0.008, 1));
     poe(b.pecas.sombra, base);
     poe(b.pecas.corpo, vezes(tudo, mini));
-    /* Mastiga: a cabeça treme em pequenas rajadas. */
-    const mastiga = !carinho && Math.sin(t * 0.9) > -0.2 ? Math.sin(t * 17) * 0.022 : 0, incl = carinho ? Math.sin(t * 7) * 0.07 : Math.sin(t * 0.7 + b.x) * 0.025;
-    poe(fechado(b, t) ? b.pecas.fechado : b.pecas.aberto, vezes(tudo, mov(0, 29, 3), ry(b.olhaX * 0.5), rx(b.olhaY * 0.2 + mastiga), rz(incl), mov(0, -29, -3), mini));
+    /* Com fome, fica de mãos vazias e cabeça baixa. Alimentado, segura a comida e mastiga em pequenas rajadas. */
+    if (b.comida && (!b.fome || comendo)) poe(b.pecas.mao[b.comida], vezes(tudo, mini));
+    const mastiga = b.fome && !comendo ? 0.24 : comendo ? 0.1 + Math.sin(t * 19) * 0.05 : !carinho && Math.sin(t * 0.9) > -0.2 ? Math.sin(t * 17) * 0.022 : 0, incl = carinho ? Math.sin(t * 7) * 0.07 : Math.sin(t * 0.7 + b.x) * 0.025;
+    poe(fechado(b, t) ? b.pecas.fechado : b.pecas.aberto, vezes(tudo, mov(0, 29, 3), ry(b.olhaX * 0.5), rx(b.olhaY * 0.2 + mastiga), rz(incl), esc3(1.2, 1.2, 1.08), mov(0, -29, -3), mini));
   }
   /** O Akira dorme deitado; `pe` vai de 0 (deitado) a 1 (de pé). `real` é o relógio, mesmo com "menos movimento". */
   function desenhaAkira(b, t, real) {
     segue(b);
-    const quer = real < b.acorda ? 1 : 0, passo = Math.min(0.1, Math.max(0, real - b.visto)) / LEVANTA;
+    /* Para comer, ele deita diante da tigela de olhos abertos; depois levanta. */
+    const comendo = real < b.come, quer = !comendo && real < b.acorda ? 1 : 0, passo = Math.min(0.1, Math.max(0, real - b.visto)) / LEVANTA;
     b.visto = real;
     b.pe = calmo.matches ? quer : quer ? Math.min(1, b.pe + passo) : Math.max(0, b.pe - passo);
     const k = b.pe * b.pe * (3 - 2 * b.pe), sono = 1 - k;
     const base = vezes(mov(b.x, 0, 0), ry(b.giro)), tudo = vezes(base, mov(0, salto(b, t), 0)), ar = Math.sin(t * mix(1.3, 1.9, k));
     poe(b.pecas.sombra, base);
+    const pote = vezes(base, mov(0, 0, 38), ry(-0.5), esc3(1 / K, 1 / K, 1 / K));
+    poe(b.pecas.tigela, pote);
+    if (b.comida && (!b.fome || comendo)) poe(b.pecas.pote[b.comida], pote);
     poe(b.pecas.corpo, vezes(tudo, mov(0, 11 * k, 0), esc3(1 + ar * 0.008 * sono, 1 + ar * mix(0.028, 0.008, k), 1)));
     for (const s of [-1, 1]) {
       poe(b.pecas.pata, vezes(tudo, mov(s * mix(5.2, 4.6, k), mix(3, 16, k), mix(12, 7, k)), rx(-Math.PI / 2 * sono)));
       poe(b.pecas.pata, vezes(tudo, mov(s * mix(9, 5.4, k), mix(3, 16, k), mix(-10, -13, k)), rx(-Math.PI / 2 * sono)));
     }
     const carinho = t < b.fecha, incl = carinho ? Math.sin(t * 7) * 0.07 : Math.sin(t * 0.7 + b.x) * 0.025 * k;
-    poe(b.pe < 0.55 || fechado(b, t) ? b.pecas.fechado : b.pecas.aberto,
-      vezes(tudo, mov(0, -26 * sono + ar * 0.35 * sono, mix(16, 12, k)), mov(0, 31, 2), ry(b.olhaX * 0.5 * k), rx(b.olhaY * 0.2 * k + 0.06 * sono), rz(incl - 0.12 * sono), mov(0, -31, -2)));
+    const nod = comendo && b.pe < 0.4 ? 0.2 + Math.sin(t * 8) * 0.08 : b.fome ? 0.2 * k : 0;
+    poe((b.pe < 0.55 && !comendo) || fechado(b, t) ? b.pecas.fechado : b.pecas.aberto,
+      vezes(tudo, mov(0, -26 * sono + ar * 0.35 * sono, mix(16, 12, k)), mov(0, 31, 2), ry(b.olhaX * 0.5 * k), rx(b.olhaY * 0.2 * k + 0.06 * sono + nod), rz(incl - (comendo ? 0 : 0.12) * sono), mov(0, -31, -2)));
     /* Rabo: enrolado no chão, ao lado do corpo, quando dorme; erguido e balançando quando está de pé. */
     const curva = [0, 0.75, 0.6, 0.35, 0.1, 0.15, 0.3], ergue = [0, 0.1, 0.15, 0.2, 0.2, -0.35, -0.5];
-    let r = vezes(tudo, mov(-2 * sono, mix(3, 21, k), mix(-17, -18, k)), rz(Math.PI / 2 * sono), rx(-0.75 * k));
+    let r = vezes(tudo, mov(-2 * sono, mix(3, 21, k), mix(-17, -18, k)), rz(Math.PI / 2 * sono), rx((b.fome ? -1.75 : -0.75) * k));
     b.pecas.rabo.forEach((pc, i) => {
-      if (i) r = vezes(r, mov(0, 5.6, 0), rz(Math.sin(t * 1.5 - i * 0.6) * 0.09 * k), rx(curva[i] * sono + ergue[i] * k + (i > 4 ? Math.sin(t * 0.8) * 0.05 * sono : 0)));
+      if (i) r = vezes(r, mov(0, 5.6, 0), rz(Math.sin(t * (b.feliz ? 3 : 1.5) - i * 0.6) * (b.feliz ? 0.13 : 0.09) * k), rx(curva[i] * sono + ergue[i] * k + (i > 4 ? Math.sin(t * 0.8) * 0.05 * sono : 0)));
       poe(pc, r);
     });
   }
@@ -374,12 +400,15 @@ const Gato = (() => {
     if (calmo.matches) setTimeout(() => { quais.forEach((b) => { b.fecha = -9; }); pede(); }, 1600);
     pede();
   }
+  function toca(b) { feliz([b]); aoTocar(b.nome.toLowerCase()); }
+  const rotulos = () => TURMA.forEach((b, i) => { nomes[i].textContent = b.fome ? `${b.nome}, com fome` : b.nome; nomes[i].setAttribute('aria-label', `Dar comida ao ${b.nome}${b.fome ? ', que está com fome' : ''}`); });
+  const POR_NOME = { akira, cutico };
   function eventos() {
     let px = 0, andou = 0, preso = null;
     const qual = (e) => { const c = tela.getBoundingClientRect(), f = (e.clientX - c.left) / c.width * 100; return TURMA.reduce((a, b, i) => (Math.abs(parseFloat(nomes[i].style.left) - f) < Math.abs(parseFloat(nomes[TURMA.indexOf(a)].style.left) - f) ? b : a)); };
     tela.addEventListener('pointerdown', (e) => { preso = qual(e); andou = 0; px = e.clientX; tela.setPointerCapture(e.pointerId); });
     tela.addEventListener('pointermove', (e) => { if (!preso) return; const dx = e.clientX - px; px = e.clientX; andou += Math.abs(dx); preso.giro += dx * 0.013; pede(); });
-    tela.addEventListener('pointerup', () => { if (preso && andou < 6) feliz([preso]); preso = null; });
+    tela.addEventListener('pointerup', () => { if (preso && andou < 6) toca(preso); preso = null; });
     tela.addEventListener('pointercancel', () => { preso = null; });
     tela.addEventListener('keydown', (e) => {
       const g = { ArrowLeft: -0.2, ArrowRight: 0.2 }[e.key];
@@ -408,6 +437,26 @@ const Gato = (() => {
     feliz: () => feliz([cutico]),
     /** Meta alcançada: acorda o Akira, que já levanta pulando. */
     acordar() { if (!tela || falhou) return; feliz([akira, cutico]); if (!calmo.matches) akira.pulo = performance.now() / 1000 + LEVANTA; },
+    /** Chama `f('akira' | 'cutico')` quando um deles é tocado. */
+    tocar(f) { aoTocar = f; },
+    /** Fome e humor de cada um: {akira: {fome, feliz, comida}, cutico: {…}}. */
+    estado(e) { for (const k in e) Object.assign(POR_NOME[k], e[k]); if (nomes) rotulos(); if (tela && !falhou) pede(); },
+    /** Serve a comida: come por alguns segundos e depois comemora. Devolve quantos segundos leva até acabar. */
+    comer(nome, comida) {
+      const b = POR_NOME[nome], real = performance.now() / 1000;
+      b.comida = comida;
+      if (!tela || falhou) return 0;
+      const deitar = b === akira && !calmo.matches ? b.pe * LEVANTA : 0, fim = real + deitar + COMENDO;
+      b.come = fim; b.fecha = b.pulo = -9;
+      if (b === akira) b.acorda = fim + LEVANTA + ACORDADO;
+      setTimeout(() => { if (b === cutico) feliz([b]); else if (!calmo.matches) b.pulo = performance.now() / 1000 + LEVANTA; pede(); }, (fim - real) * 1000);
+      if (calmo.matches && b === akira) setTimeout(pede, (b.acorda - real) * 1000 + 50);
+      pede();
+      return fim - real;
+    },
+    /** Mantém o Akira de pé enquanto o cardápio está aberto. */
+    esperar(s) { akira.acorda = Math.max(akira.acorda, performance.now() / 1000 + s); },
+    onde: (nome) => (nomes ? nomes[nome === 'akira' ? 0 : 1].style.left : '') || (nome === 'akira' ? '30%' : '75%'),
     /** Cor da luz conforme a hora: [r, g, b]. */
     luz(c) { tom = c; if (tela && !falhou) pede(); },
     /** Quantas frutinhas o Cutico tem na areia (até 6). As novas caem do céu. */

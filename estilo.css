@@ -97,7 +97,15 @@ button{cursor:pointer}
 .garrafa.nova{animation:chama 3.2s ease-in-out infinite} .garrafa:hover{rotate:0deg}
 @keyframes chama{0%,70%,100%{transform:none}78%{transform:translateY(-7px) rotate(5deg)}86%{transform:none}92%{transform:translateY(-3px)}}
 .papel{padding:var(--e5);background:#FFF6DE;border-radius:4px;color:#4A3512;font-size:19px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
-.nome-bicho{position:absolute;translate:-50% 0;pointer-events:none;color:var(--areia-700);font-weight:600;font-size:15px}
+.nome-bicho{position:absolute;translate:-50% -4px;padding:4px 8px;border:0;border-radius:8px;background:none;color:var(--areia-700);font-weight:600;font-size:15px;line-height:1.3;white-space:nowrap}
+/* Cardápio: fica no lugar do nome, na areia */
+.gato:has(.cardapio){z-index:3} .gato:has(.cardapio) .nome-bicho{visibility:hidden}
+.cardapio{position:absolute;bottom:4px;left:clamp(94px,var(--onde),100% - 94px);translate:-50% 0;width:max-content;padding:7px 10px 9px;border-radius:14px;background:var(--branco);color:var(--texto);text-align:center;font-size:15px;box-shadow:0 4px 16px rgb(14 58 52/.25);animation:abrir 200ms ease-out}
+.cardapio div{display:flex;gap:6px;margin-top:5px}
+.cardapio button{display:grid;place-items:center;width:52px;height:44px;padding:0;border:0;border-radius:var(--botao-raio);background:var(--mata-100)} .cardapio button:hover{background:var(--mata-200)}
+.coracoes{position:absolute;bottom:44%;display:flex;gap:10px;translate:-50% 0;pointer-events:none}
+.coracoes svg{animation:sobe 2.4s ease-out both} .coracoes svg:nth-child(2){animation-delay:.18s} .coracoes svg:nth-child(3){animation-delay:.34s}
+@keyframes sobe{from{transform:translateY(20px);opacity:0}20%{opacity:1}70%{opacity:1}to{transform:translateY(-90px);opacity:0}}
 .gato{z-index:1;align-self:end;height:480px;position:relative}
 .gato-tela{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;border-radius:20px} .gato-tela:active{cursor:grabbing}
 .ondas{position:absolute;z-index:2;inset:auto 0 0;height:40px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='40' shape-rendering='crispEdges'%3E%3Cpath fill='%230B5468' d='M0 40V15H5V20H10V20H15V20H20V20H25V20H30V15H35V15H40V15H45V15H50V15H55V15H60V15H65V15H70V15H75V10H80V5H85V5H90V0H95V0H100V0H105V5H110V10H115V15H120V15H125V20H130V20H135V20H140V20H145V20H150V15H155V15H160V15H165V15H170V15H175V15H180V15H185V15H190V15H195V10H200V5H205V5H210V0H215V0H220V0H225V5H230V10H235V15H240V40z'/%3E%3Cpath fill='%23FFFFFF' d='M0 15h5v5h-5zM5 20h5v5h-5zM10 20h5v5h-5zM15 20h5v5h-5zM20 20h5v5h-5zM25 20h5v5h-5zM30 15h5v5h-5zM35 15h5v5h-5zM40 15h5v5h-5zM45 15h5v5h-5zM50 15h5v5h-5zM55 15h5v5h-5zM60 15h5v5h-5zM65 15h5v5h-5zM70 15h5v5h-5zM75 10h5v5h-5zM80 5h5v5h-5zM85 5h5v5h-5zM90 0h5v5h-5zM95 0h5v5h-5zM100 0h5v5h-5zM105 5h5v5h-5zM110 10h5v5h-5zM115 15h5v5h-5zM120 15h5v5h-5zM125 20h5v5h-5zM130 20h5v5h-5zM135 20h5v5h-5zM140 20h5v5h-5zM145 20h5v5h-5zM150 15h5v5h-5zM155 15h5v5h-5zM160 15h5v5h-5zM165 15h5v5h-5zM170 15h5v5h-5zM175 15h5v5h-5zM180 15h5v5h-5zM185 15h5v5h-5zM190 15h5v5h-5zM195 10h5v5h-5zM200 5h5v5h-5zM205 5h5v5h-5zM210 0h5v5h-5zM215 0h5v5h-5zM220 0h5v5h-5zM225 5h5v5h-5zM230 10h5v5h-5zM235 15h5v5h-5z'/%3E%3C/svg%3E") 0 0/240px 40px repeat-x;animation:mare 12s steps(48) infinite}
