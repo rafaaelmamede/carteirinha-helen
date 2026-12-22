@@ -55,7 +55,7 @@ const BICHOS = {
   caranguejo: ['Caranguejo', '#EE8E80', '<path fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" d="M6 15l-3.500 1M6.500 17.500l-3 2.500M18 15l3.500 1M17.500 17.500l3 2.500M6 12L4 9M18 12l2-3M9.500 10V7M14.500 10V7"/><ellipse cx="12" cy="14.500" rx="7" ry="5" fill="currentColor"/><path fill="currentColor" d="M4.500 9.500C1.500 9.500.8 6 2.500 3.500L4 6l2-2.500c1.500 2.500.5 6-1.500 6zM19.500 9.500c3 0 3.700-3.500 2-6L20 6l-2-2.500c-1.500 2.500-.5 6 1.500 6z"/><circle cx="9.500" cy="6.500" r="1.500" fill="currentColor"/><circle cx="14.500" cy="6.500" r="1.500" fill="currentColor"/><path fill="none" stroke="var(--cor)" stroke-width="1.200" stroke-linecap="round" d="M9.500 15.500c1.500 1.300 3.500 1.300 5 0"/>'],
   estrela: ['Estrela-do-mar', '#D3C3EE', '<path fill="currentColor" stroke="currentColor" stroke-width="2.500" stroke-linejoin="round" d="M12 3l2.700 6 6.300.7-4.700 4.300 1.300 6.500-5.600-3.300-5.600 3.300L7.700 14 3 9.700 9.300 9z"/><g fill="var(--cor)"><circle cx="10" cy="12" r="1.100"/><circle cx="14" cy="12" r="1.100"/><circle cx="12" cy="6" r=".7"/><circle cx="7" cy="18" r=".7"/><circle cx="17" cy="18" r=".7"/></g>']
 };
-const vazio = () => ({ v: 1, nome: 'Helen', pronto: false, exemplo: false, inicial: 0, lanc: [], contas: [], limites: {}, metas: [], comp: [], tarefas: [], desejos: [], datas: [], bilhetes: [], fechou: '', bichos: {} });
+const vazio = () => ({ v: 1, nome: 'Helen', pronto: false, exemplo: false, inicial: 0, lanc: [], contas: [], limites: {}, metas: [], comp: [], tarefas: [], desejos: [], datas: [], bilhetes: [], fechou: '', bichos: {}, tema: 'praia' });
 /** Cópias antigas não têm as listas novas. */
 const completa = (d) => ({ ...vazio(), ...d });
 
@@ -77,6 +77,7 @@ function valido(d) {
     && lista(d.datas ?? [], (x) => ehTxt(x.nome) && ehData(x.data))
     && lista(d.bilhetes ?? [], (x) => ehTxt(x.txt) && (!x.data || ehData(x.data)))
     && Object.values(d.bichos ?? {}).every((x) => x && Number.isFinite(x.em) && Number.isFinite(x.nivel) && ehTxt(x.com))
+    && (d.tema === undefined || ehTxt(d.tema))
     && !!d.limites && typeof d.limites === 'object' && Object.values(d.limites).every(ehInt);
 }
 let leituraFalhou = false;
@@ -390,7 +391,7 @@ function telaAgenda() {
   const d = U.dia, l = datasDoDia(d).map((x) => { const t = textoAnos(x, +d.slice(0, 4) - +x.data.slice(0, 4)); return `<li class="linha"><button class="corpo" ${at({ a: 'data', id: x.id })}><b>${esc(x.nome)}</b>${t ? `<small>${t}</small>` : ''}</button></li>`; }).concat(compDoDia(d).map((c) => linhaComp(c, d)), pendentes(d).filter((p) => p.data === d).map((p) => linhaPend(p, true)), S.tarefas.filter((t) => t.data === d).map((t) => linhaTarefa(t)));
   return `<div class="miolo"><div class="cab">${seletorMes('calMes')}<div class="filtros"><button class="btn claro" data-a="hoje">Hoje</button><button class="btn" ${at({ a: 'novo-comp', d })}>Marcar</button></div></div>
     <div class="duas agenda"><div class="cal"><div class="semana" aria-hidden="true">${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].map((s) => `<span>${s}</span>`).join('')}</div><div class="grade">${g}</div>
-      <div class="legenda"><span><i></i>Compromisso</span><span><i style="background:var(--mata-600)"></i>Conta</span><span><i style="background:var(--ceu-600)"></i>Tarefa</span><span><i style="background:var(--goiaba-600)"></i>Data especial</span></div></div>
+      <div class="legenda"><span><i></i>Compromisso</span><span><i style="background:var(--conta)"></i>Conta</span><span><i style="background:var(--ceu-600)"></i>Tarefa</span><span><i style="background:var(--goiaba-600)"></i>Data especial</span></div></div>
     <section aria-live="polite"><div class="cab"><h2>${quando(d)}</h2></div>${l.length ? `<ul class="painel">${l.join('')}</ul>` : '<div class="vazio">Dia livre.</div>'}
       <div class="cab datas"><h2>Datas especiais</h2><button class="link" data-a="data">Nova</button></div>${S.datas.length ? `<ul class="painel">${S.datas.map((x) => [proxima(x).d, x]).sort((p, q) => p[0].localeCompare(q[0])).map(([, x]) => linhaData(x)).join('')}</ul>` : '<div class="vazio">Aniversários, namoro, viagens.</div>'}</section></div></div>`;
 }
@@ -411,14 +412,14 @@ const telaBoasVindas = () => `<section class="capa">${ceu()}<div class="miolo"><
 const disco = (n, dentro) => { let s = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (dentro(x + 0.5 - n / 2, y + 0.5 - n / 2)) s += `M${x} ${y}h1v1h-1z`; return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path fill="currentColor" d="${s}"/></svg>`; };
 const SOL = disco(12, (x, y) => x * x + y * y < 36), LUA = disco(12, (x, y) => x * x + y * y < 36 && (x - 3) ** 2 + (y + 2) ** 2 > 26);
 const ESTRELAS = `<svg class="estrelas" aria-hidden="true">${Array.from({ length: 34 }, (_, i) => `<rect x="${((i * 61.8) % 100).toFixed(1)}%" y="${((i * 37.3) % 66).toFixed(1)}%" width="${i % 5 ? 3 : 5}" height="${i % 5 ? 3 : 5}"/>`).join('')}</svg>`;
-const ceu = () => `<div class="ceu" aria-hidden="true">${ESTRELAS}<span class="astro"></span>${pixel('nuvem', 5)}${pixel('nuvem', 4)}</div>`;
+const ceu = () => `<div class="ceu" aria-hidden="true">${ESTRELAS}<span class="astro"></span>${Temas.noite() ? '' : pixel('nuvem', 5) + pixel('nuvem', 4)}${Temas.cenario()}</div>`;
 const FASES = { amanhecer: [1, 0.95, 0.94], dia: [1, 1, 1], poente: [1.02, 0.87, 0.78], noite: [0.5, 0.56, 0.8] };
 function pintarCeu() {
   const c = $('.capa');
   if (!c) return;
-  const h = horaAgora(), fase = h >= 5 && h < 7 ? 'amanhecer' : h >= 7 && h < 17 ? 'dia' : h >= 17 && h < 18.75 ? 'poente' : 'noite', noite = fase === 'noite';
+  const h = Temas.noite() ? 21.5 : horaAgora(), fase = h >= 5 && h < 7 ? 'amanhecer' : h >= 7 && h < 17 ? 'dia' : h >= 17 && h < 18.75 ? 'poente' : 'noite', noite = fase === 'noite';
   const f = noite ? ((h + 24 - 18.75) % 24) / 10.25 : (h - 5) / 13.75, a = $('.astro', c);
-  if (c.dataset.fase !== fase) { c.dataset.fase = fase; a.innerHTML = noite ? LUA : SOL; Gato.luz(FASES[fase]); }
+  if (c.dataset.fase !== fase) { c.dataset.fase = fase; a.innerHTML = Temas.noite() ? SOL : noite ? LUA : SOL; Gato.luz(Temas.luz(fase, FASES[fase])); Temas.pintar(c, fase); Gato.tapete(Temas.LISTA[Temas.atual].sombra); }
   a.style.setProperty('--x', f.toFixed(3)); a.style.setProperty('--y', (1 - Math.sin(Math.PI * f)).toFixed(3));
 }
 setInterval(() => { pintarCeu(); if ($('.capa')) mostrarHumor(); const t = $('.capa h1'); if (t && S.pronto) t.textContent = `${saudacao()}, ${S.nome}`; }, 60000);
@@ -426,7 +427,7 @@ setInterval(() => { pintarCeu(); if ($('.capa')) mostrarHumor(); const t = $('.c
 /* ---------- Comida, fome e humor ----------
  * Cada refeição enche 60 de 100, e a barriga esvazia em 48 horas. Com menos de 25, o bicho fica com fome.
  * O humor soma a barriga com um agrado por conta paga no mês. */
-const COMIDAS = { akira: [['racao', 'Ração'], ['sache', 'Sachê'], ['peixe', 'Peixe']], cutico: [['fruta', 'Fruta'], ['castanha', 'Castanha'], ['milho', 'Milho']] };
+const COMIDAS = { akira: [['racao', 'Ração'], ['sache', 'Sachê'], ['peixe', 'Peixe']], cutico: [['fruta', 'Fruta'], ['castanha', 'Castanha'], ['milho', 'Milho'], ['manga', 'Manga']] };
 const NOME_BICHO = { akira: 'Akira', cutico: 'Cutico' };
 const contasPagasNoMes = () => doMes(mesDe(hoje())).filter((l) => l.contaId && l.tipo === 'saida' && l.pago).length;
 const barriga = (k) => { const b = S.bichos[k]; return b ? Math.max(0, Math.min(100, b.nivel - Math.max(0, Date.now() - b.em) / 36e5 / 48 * 100)) : 50; };
@@ -438,33 +439,35 @@ const comidaDe = (k) => (COMIDAS[k].some(([c]) => c === S.bichos[k]?.com) ? S.bi
 const mostrarHumor = () => Gato.estado(Object.fromEntries(Object.keys(COMIDAS).map((k) => { const h = humor(k); return [k, { fome: h.fome, feliz: h.feliz, comida: comidaDe(k) }]; })));
 let tCardapio;
 function fecharCardapio() { clearTimeout(tCardapio); $('.cardapio')?.remove(); }
-function abrirCardapio(k) {
+function abrirCardapio(k, zangou) {
   const caixa = $('.gato');
   if (!caixa) return;
   fecharCardapio();
-  const h = humor(k), como = h.cheio ? 'está satisfeito' : h.fome ? 'está com fome' : h.feliz ? 'está feliz' : 'está tranquilo', d = document.createElement('div');
-  d.className = 'cardapio'; d.style.setProperty('--onde', Gato.onde(k));
-  d.innerHTML = `<p role="status">${NOME_BICHO[k]} ${como}</p>${h.cheio ? '' : `<div>${COMIDAS[k].map(([c, n]) => `<button aria-label="Dar ${n.toLowerCase()} ao ${NOME_BICHO[k]}" title="${n}" ${at({ a: 'comida', k, c })}>${pixel(c, 3)}</button>`).join('')}</div>`}`;
+  const bravo = Gato.bravos(), h = bravo ? { cheio: true } : humor(k), como = bravo ? 'está aborrecido. Dê um tempinho a ele.' : h.cheio ? 'está satisfeito' : h.fome ? 'está com fome' : h.feliz ? 'está feliz' : 'está tranquilo', d = document.createElement('div');
+  if (zangou) ['akira', 'cutico'].forEach((x) => subir(x, 'bravo'));
+  d.className = 'cardapio'; if (!h.cheio) d.style.setProperty('--meia', COMIDAS[k].length * 29 + 8 + 'px'); d.style.setProperty('--onde', Gato.onde(k));
+  d.innerHTML = `<p role="status">${zangou ? 'Eles se aborreceram com tantos toques.' : `${NOME_BICHO[k]} ${como}`}</p>${h.cheio ? '' : `<div>${COMIDAS[k].map(([c, n]) => `<button aria-label="Dar ${n.toLowerCase()} ao ${NOME_BICHO[k]}" title="${n}" ${at({ a: 'comida', k, c })}>${pixel(c, 3)}</button>`).join('')}</div>`}`;
   caixa.append(d);
   if (document.activeElement?.classList.contains('nome-bicho')) $('button', d)?.focus();
-  if (k === 'akira') Gato.esperar(h.cheio ? 6 : 9);
+  if (k === 'akira' && !bravo) Gato.esperar(h.cheio ? 6 : 9);
   tCardapio = setTimeout(fecharCardapio, h.cheio ? 3000 : 9000);
 }
 function alimentar(k, com) {
-  if (humor(k).cheio) return;
+  if (humor(k).cheio || Gato.bravos()) return;
   S.bichos = { ...S.bichos, [k]: { em: Date.now(), nivel: Math.min(100, Math.round(barriga(k)) + 60), com } };
   if (!gravar()) avisar('O navegador não deixou salvar. Baixe uma cópia em Ajustes.');
   fecharCardapio();
   const s = Gato.comer(k, com);
-  setTimeout(() => {
-    mostrarHumor();
-    const caixa = $('.gato');
-    if (!caixa) return;
-    const c = document.createElement('div');
-    c.className = 'coracoes'; c.setAttribute('aria-hidden', 'true'); c.style.left = Gato.onde(k);
-    c.innerHTML = pixel('coracao', 4) + pixel('coracao', 3) + pixel('coracao', 4);
-    caixa.append(c); setTimeout(() => c.remove(), 2600);
-  }, s * 1000);
+  setTimeout(() => { mostrarHumor(); if (!Gato.bravos()) subir(k, 'coracao', 'coracao', 'coracao'); }, s * 1000);
+}
+/** Desenhinhos que sobem do bicho: corações ou uma nuvem de braveza. */
+function subir(k, ...quais) {
+  const caixa = $('.gato');
+  if (!caixa) return;
+  const c = document.createElement('div');
+  c.className = 'coracoes'; c.setAttribute('aria-hidden', 'true'); c.style.left = Gato.onde(k);
+  c.innerHTML = quais.map((q, i) => pixel(q, i % 2 ? 3 : 4)).join('');
+  caixa.append(c); setTimeout(() => c.remove(), 2600);
 }
 Gato.tocar(abrirCardapio);
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.gato')) fecharCardapio(); });
@@ -501,6 +504,18 @@ const telaEscrever = () => `<div class="miolo" style="max-width:640px"><div clas
 
 /* Pixel art da areia: cada letra é um pixel. */
 const PIXEL = {
+  manga: ['......tt..', '.....tFF..', '...aaaRr..', '..aaaaRrr.', '.aAaaaaRr.', '.aAaaaaaR.', '.aaaaaaa..', '..aaaaa...'],
+  bravo: ['..kkk..kkk..', '.kkkkkkkkkk.', 'kkkkkkkkkkkk', 'kkkkkkkkkkkk', '.kkkkkkkkkk.', '.....rr.....', '....rr......', '...rrrr.....', '.....rr.....', '....rr......', '....r.......'],
+  taxi: ['.....aaaaaaa......', '....aGGkGGGaa.....', '...aGGGkGGGGaa....', '.aaaaaaaaaaaaaaaa.', 'aakkaakkaakkaakkaA', 'aaaaaaaaaaaaaaaaar', 'aakkkaaaaaaakkkaaa', '..kwk.......kwk...', '..kkk.......kkk...'],
+  poste: ['..kkk..', '.kAAAk.', '.AAAAA.', '.AAAAA.', '..AAA..', '..kkk..', ...Array(9).fill('...k...'), '..kkk..'],
+  ovelha: ['...wwwwwww....', '..wwwwwwwwkk..', '.wwwnwwwwkkkk.', '.wwwwwnwwkwkk.', '.wwnwwwwwwkkk.', '..wwwwnwwwk...', '...wwwwwww....', '...k.k..k.k...', '...k.k..k.k...'],
+  girassol: ['..a.a.a..', '.aaaaaaa.', 'aaacccaaa', '.acCCCca.', 'aaacccaaa', '.aaaaaaa.', '..a.F.a..', '....F....', '.ff.F....', '..ffF.ff.', '....Fff..', '....F....', '....F....'],
+  novelo: ['...rrrrr....', '..rRrrRrr...', '.rRrrRrrRr..', '.rrrRrrRrr..', '.rrRrrRrrr..', '.rRrrRrrRr..', '..rrRrrRr...', '...rrrrr.rr.', '........r..r'],
+  vaso: ['...f...f...', '.ff.f.f.ff.', 'fFf.fFf.fFf', '.fFffFffFf.', '..fFfFfFf..', '...fFFFf...', '..rrrrrrr..', '..RRRRRRR..', '...rrrrr...', '...rrrrr...', '...rrrrr...'],
+  boneco: ['...kkkkk...', '...kkkkk...', '..rrrrrrr..', '...wwwwn...', '..wwkwkwn..', '..wwwawwn..', '...wwwwn...', '..rrrrrrr..', '.wwwwwwrwn.', 'wwwwkwwrwwn', 'wwwwwwwwwnn', 'nwwwkwwwwnn', '.nnnnnnnnn.'],
+  pinheiro: ['.....F.....', '....FfF....', '...FffFF...', '....fFF....', '...FffFF...', '..FffffFF..', '...ffFFF...', '..FffffFF..', '.FffffffFF.', 'FfffffffFFF', '....ttt....', '....ttt....'],
+  disco: ['.....bbbb.....', '....bGGGGb....', '...bGGkkGGb...', '..nnnnnnnnnn..', 'nnannnaannnann', '.vvvvvvvvvvvv.', '...v......v...'],
+  foguete: ['.....r.....', '....rrr....', '....wwn....', '...wwwwn...', '...wbbwn...', '...wbbwn...', '...wwwwn...', '..rwwwwnr..', '.rrwwwwnrr.', '.r.rrrrr.r.', '....aAa....', '.....a.....'],
   racao: ['..........', '..c..C....', '.ccc.CC.c.', '.cCccccccc', 'rrrrrrrrrr', 'rRRRRRRRRr', '.rrrrrrrr.', '..rrrrrr..'],
   sache: ['.rrrrrrrr.', '.rwrwrwrr.', '.rrrrrrrr.', '.raaaaaar.', '.rakaakar.', '.raaaaaar.', '.rraaaarr.', '.rrrrrrrr.'],
   peixe: ['..........', '...bbbb..b', '.bbbbbbbbb', 'bkbbbbbbb.', 'bbbnnnbbb.', '.bnnnnbbbb', '...nnn...b', '..........'],
@@ -515,11 +530,11 @@ const PIXEL = {
 };
 const TINTA = { r: '#D9485F', R: '#F07A83', w: '#FFFFFF', k: '#142B28', b: '#2F8FC4', t: '#855A35', n: '#E3F1F5', v: '#2E8F7B', g: '#9FD9C8', G: '#E6FAF3', p: '#FFF6DE', P: '#C9A970', a: '#F4C245', A: '#FBDD7E', c: '#B5743A', C: '#7D4A20', f: '#8DB83F', F: '#5F8A2A' };
 const pixel = (n, t = 4) => { const g = PIXEL[n], w = g[0].length; return `<svg width="${w * t}" height="${g.length * t}" viewBox="0 0 ${w} ${g.length}" shape-rendering="crispEdges">${g.map((l, y) => [...l].map((c, x) => (TINTA[c] ? `<path fill="${TINTA[c]}" d="M${x} ${y}h1v1h-1z"/>` : '')).join('')).join('')}</svg>`; };
-$('#bichos-praia').innerHTML = pixel('caranguejo', 4) + pixel('guarda', 5);
 
 /* ---------- Desenho da página ---------- */
 function render() {
   const f = document.activeElement, alvo = f?.dataset?.a ? [...f.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : f?.id && f.id !== 'tela' ? '#' + f.id : '';
+  Temas.aplicar(S.tema, pixel);
   $('#marca-nome').textContent = S.nome ? `Carteirinha da ${S.nome}` : 'Carteirinha';
   $('#nav').hidden = !S.pronto;
   $('#nav').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" ${U.tela === k ? 'aria-current="page"' : ''}>${IC[k]}${t}</a>`).join('');
@@ -856,6 +871,7 @@ let instalar = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instalar = e; });
 function ajustes() {
   jan.innerHTML = `<div class="jan"><div class="cab"><h2 id="jan-t">Ajustes</h2><button class="so-icone" data-fechar aria-label="Fechar">${IC.x}</button></div>
+    <fieldset class="temas"><legend>Tema</legend>${Object.entries(Temas.LISTA).map(([k, t]) => `<label><input type="radio" name="tema" value="${k}" ${k === Temas.atual ? 'checked' : ''}><span style="--a:${t.sempreNoite ? '#15103A' : '#CDEBF2'};--b:${t.chao[0]}">${pixel(t.enfeites[1][0], 2)}</span>${t.nome}</label>`).join('')}</fieldset>
     ${Sinc.ativo() ? '' : '<p>Os dados ficam só neste aparelho. Baixe uma cópia de vez em quando.</p>'}
     <div class="opcoes">${Sinc.ligavel() ? '<button class="btn claro" data-o="sinc">Sincronizar aparelhos</button>' : ''}<button class="btn" data-o="copia">Baixar cópia</button><button class="btn claro" data-o="rest">Restaurar cópia</button>${S.pronto ? '<button class="btn claro" data-o="saldo">Corrigir nome e saldo</button>' : ''}<button class="btn claro" data-o="inst">Instalar no aparelho</button>${S.pronto ? '<button class="btn perigo" data-o="zerar">Apagar tudo</button>' : ''}</div><p id="passo" class="fraco" style="margin-top:12px" role="status"></p></div>`;
   const acao = {
@@ -865,6 +881,7 @@ function ajustes() {
     inst: async () => { if (instalar) { fechar(); instalar.prompt(); instalar = null; } else $('#passo').textContent = 'No iPhone: abra no Safari, toque em Compartilhar e em Adicionar à Tela de Início. No Android: abra o menu do Chrome e toque em Instalar app.'; }
   };
   jan.querySelectorAll('[data-o]').forEach((b) => { b.onclick = acao[b.dataset.o]; });
+  jan.querySelectorAll('[name=tema]').forEach((x) => { x.onchange = () => mudar(() => { S.tema = x.value; }); });
   $('[data-fechar]', jan).onclick = fechar;
   if (!jan.open) jan.showModal();
 }
@@ -896,8 +913,8 @@ function exemplo() {
 /* ---------- Toques ---------- */
 const ACOES = {
   ajustes, comecar: () => formSaldo(true),
-  exemplo: () => mudar(() => { const b = S.bilhetes; S = exemplo(); S.bilhetes.push(...b); }),
-  'limpar-exemplo': () => { const n = S.nome, b = S.bilhetes.filter((x) => !x.exemplo); mudar(() => { S = vazio(); S.nome = n; S.bilhetes = b; }, 'Exemplos apagados', true); formSaldo(true); },
+  exemplo: () => mudar(() => { const b = S.bilhetes, t = S.tema; S = exemplo(); S.tema = t; S.bilhetes.push(...b); }),
+  'limpar-exemplo': () => { const n = S.nome, t = S.tema, b = S.bilhetes.filter((x) => !x.exemplo); mudar(() => { S = vazio(); S.nome = n; S.tema = t; S.bilhetes = b; }, 'Exemplos apagados', true); formSaldo(true); },
   'novo-lanc': (d) => formLanc(null, d.tipo), lanc: (d) => formLanc(d.id), conta: (d) => formConta(d.id), quitar: formQuitar, limite: (d) => formLimite(d.cat), meta: (d) => formMeta(d.id), aporte: (d) => formAporte(d.id, !!d.tirar),
   'novo-comp': (d) => formComp(null, d.d), comp: (d) => formComp(d.id, d.d), desejo: (d) => formDesejo(d.id), comprei: (d) => formComprei(d.id), data: (d) => formData(d.id), fechamento: (d) => fechamento(d.m),
   comida: (d) => alimentar(d.k, d.c),

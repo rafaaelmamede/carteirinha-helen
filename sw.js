@@ -5,7 +5,7 @@
  * Os dados da Helen ficam no navegador (localStorage), não aqui.
  * Ao mudar a lista de arquivos, troque VERSAO.
  */
-const VERSAO = 'helen-v3';
+const VERSAO = 'helen-v4';
 const ARQUIVOS = [
   './',
   './estilo.css',
@@ -13,6 +13,7 @@ const ARQUIVOS = [
   './config.js',
   './sinc.js',
   './gato3d.js',
+  './temas.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
