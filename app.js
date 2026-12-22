@@ -243,30 +243,35 @@ function proximos() {
   if (+h.slice(8) <= 5 && S.fechou < ant && doMes(ant).length) junta('0', '', `<li class="linha"><span class="quando">Pronto</span><button class="corpo" ${at({ a: 'fechamento', m: ant })}><b>Fechamento de ${MESES[+ant.slice(5) - 1]}</b></button></li>`);
   return r.sort((x, y) => x.d.localeCompare(y.d) || x.hora.localeCompare(y.hora)).map((x) => x.html);
 }
+const capa = (oi, botoes) => `<section class="capa">${ceu()}<div class="fala"><h1>${oi}, ${esc(S.nome)}</h1><div class="acoes">${botoes}</div></div><div class="gato"></div>${garrafa()}</section>`;
 function telaInicio() {
   P = projecao();
   const livre = P.min.saldo, l = proximos();
-  return `<section class="capa">${ceu()}<div class="miolo"><div class="fala"><h1>${saudacao()}, ${esc(S.nome)}</h1>
-      <div class="acoes"><button class="btn" data-a="novo-lanc" data-tipo="saida">Gastei</button><button class="btn claro" data-a="novo-lanc" data-tipo="entrada">Recebi</button><button class="btn claro" data-a="novo-comp">Marcar compromisso</button></div>
-    </div><div class="gato"></div></div>${garrafa()}<div class="ondas"></div></section>
-  <section class="mar"><figure class="fig miolo"><figcaption>${livre >= 0 ? 'Livre para gastar' : `Vai faltar em ${curta(P.min.d)}`}<strong class="num">${din(Math.abs(livre))}</strong></figcaption><div id="grafico"></div></figure><div class="espuma"></div></section>
-  <div class="miolo estreito"><div class="cab"><h2>Próximos dias</h2><a class="link" href="#agenda">Agenda</a></div>
-    ${l.length ? `<ul class="painel">${l.slice(0, 6).join('')}</ul>` : '<div class="vazio">Nada marcado.</div>'}</div>`;
+  return `<div class="miolo inicio">${capa(saudacao(), '<button class="btn" data-a="novo-lanc" data-tipo="saida">Gastei</button><button class="btn claro" data-a="novo-lanc" data-tipo="entrada">Recebi</button><button class="btn claro" data-a="novo-comp">Marcar compromisso</button>')}
+    <section class="mar"><figure class="fig"><figcaption>${livre >= 0 ? 'Livre para gastar' : `Vai faltar em ${curta(P.min.d)}`}<strong class="num">${din(Math.abs(livre))}</strong></figcaption><div id="grafico"></div></figure></section>
+    <section class="painel prox"><div class="cab"><h2>Próximos dias</h2><a class="link" href="#agenda">Agenda</a></div>
+      ${l.length ? `<ul>${l.slice(0, 5).join('')}</ul>` : '<p class="fraco">Nada marcado.</p>'}</section></div>`;
 }
 /** Linha em degraus: o saldo só muda no dia em que algo entra ou sai. */
 function desenharGrafico() {
   const el = $('#grafico');
   if (!el || !P) return;
-  const w = Math.max(260, el.clientWidth), alt = 180, topo = 16, pe = 52, n = P.dias.length - 1;
+  const w = Math.max(260, el.clientWidth), alt = innerWidth > 900 ? 285 : 180, topo = 16, pe = 52, n = P.dias.length - 1;
   const vs = P.dias.map((x) => x.saldo).concat(P.tem, 0), max = Math.max(...vs), mn = Math.min(...vs), faixa = max - mn || 1;
   const X = (i) => 4 + (i / n) * (w - 8), Y = (v) => topo + ((max - v) / faixa) * (alt - topo - pe);
   let cam = `M${X(0)} ${Y(P.tem)}V${Y(P.dias[0].saldo)}`;
-  for (let i = 1; i <= n; i++) cam += `H${X(i)}V${Y(P.dias[i].saldo)}`;
+  /* Degraus de cantos arredondados: o valor continua mudando só no dia certo. */
+  for (let i = 1; i <= n; i++) {
+    const de = Y(P.dias[i - 1].saldo), ate = Y(P.dias[i].saldo), s = Math.sign(ate - de), r = Math.min(7, Math.abs(ate - de) / 2, (w - 8) / n / 2);
+    cam += s ? `H${X(i) - r}Q${X(i)} ${de} ${X(i)} ${de + s * r}V${ate - s * r}Q${X(i)} ${ate} ${X(i) + (i < n ? r : 0)} ${ate}` : `H${X(i)}`;
+  }
   const im = P.dias.indexOf(P.min), anc = (i) => (i < n * 0.3 ? 'start' : i > n * 0.7 ? 'end' : 'middle');
   const eixo = [0, 30].map((i) => `<text x="${X(i)}" y="${alt - 4}" text-anchor="${i === 0 ? 'start' : i === n ? 'end' : 'middle'}">${i ? curta(P.dias[i].d) : 'Hoje'}</text>`).join('');
   el.innerHTML = `<svg viewBox="0 0 ${w} ${alt}" height="${alt}" tabindex="0" role="img" aria-label="Saldo começa em ${din(P.tem)}, chega ao mínimo de ${din(P.min.saldo)} em ${curta(P.min.d)} e termina em ${din(P.dias[n].saldo)}. Use as setas para ver cada dia.">
     <line x1="4" x2="${w - 4}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mar-600)" stroke-width="1.500"/>
-    <path d="${cam}" fill="none" stroke="#fff" stroke-width="2.800" stroke-linejoin="round"/>
+    <defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <path d="${cam}V${Y(mn)}H${X(0)}z" fill="url(#gr)"/>
+    <path d="${cam}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
     ${eixo}
     <circle cx="${X(im)}" cy="${Y(P.min.saldo)}" r="6" fill="var(--sol-400)" stroke="var(--mar)" stroke-width="2"/>
     <text class="min num" x="${X(im) - (anc(im) === 'start' ? 4 : 0)}" y="${Y(P.min.saldo) + 23}" text-anchor="${anc(im)}">${din0(P.min.saldo)} ${im ? `em ${curta(P.min.d)}` : 'hoje'}</text>
@@ -404,22 +409,19 @@ function telaTarefas() {
     ${ab.length ? gr.filter((x) => x[1].length).map(([t, l, c]) => `<section class="dia ${c || ''}"><h3>${t}</h3><ul class="painel">${l.map((x) => linhaTarefa(x, !!c || t === 'Depois')).join('')}</ul></section>`).join('') : '<div class="vazio">Nada em aberto.</div>'}
     ${feitas.length ? `<details class="bloco"><summary style="cursor:pointer;padding:8px 0">Concluídas (${feitas.length})</summary><ul class="painel" style="margin-top:8px">${feitas.slice(0, 50).map((x) => linhaTarefa(x)).join('')}</ul></details>` : ''}</div>`;
 }
-const telaBoasVindas = () => `<section class="capa">${ceu()}<div class="miolo"><div class="fala"><h1>Oi, ${esc(S.nome)}</h1>
-  <div class="acoes"><button class="btn" data-a="comecar">Começar</button><button class="btn claro" data-a="exemplo">Ver exemplo</button></div></div><div class="gato"></div></div>${garrafa()}<div class="ondas"></div></section>
-  <div class="mar" style="padding-block:30px"><div class="espuma"></div></div>`;
+const telaBoasVindas = () => `<div class="miolo inicio">${capa('Oi', '<button class="btn" data-a="comecar">Começar</button><button class="btn claro" data-a="exemplo">Ver exemplo</button>')}</div>`;
 
 /* ---------- O céu acompanha a hora ---------- */
-const disco = (n, dentro) => { let s = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (dentro(x + 0.5 - n / 2, y + 0.5 - n / 2)) s += `M${x} ${y}h1v1h-1z`; return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path fill="currentColor" d="${s}"/></svg>`; };
-const SOL = disco(12, (x, y) => x * x + y * y < 36), LUA = disco(12, (x, y) => x * x + y * y < 36 && (x - 3) ** 2 + (y + 2) ** 2 > 26);
-const ESTRELAS = `<svg class="estrelas" aria-hidden="true">${Array.from({ length: 34 }, (_, i) => `<rect x="${((i * 61.8) % 100).toFixed(1)}%" y="${((i * 37.3) % 66).toFixed(1)}%" width="${i % 5 ? 3 : 5}" height="${i % 5 ? 3 : 5}"/>`).join('')}</svg>`;
-const ceu = () => `<div class="ceu" aria-hidden="true">${ESTRELAS}<span class="astro"></span>${Temas.noite() ? '' : pixel('nuvem', 5) + pixel('nuvem', 4)}${Temas.cenario()}</div>`;
+const ESTRELAS = `<svg class="estrelas">${Array.from({ length: 34 }, (_, i) => `<circle cx="${((i * 61.8) % 100).toFixed(1)}%" cy="${((i * 37.3) % 66).toFixed(1)}%" r="${i % 5 ? 1.2 : 2}"/>`).join('')}</svg>`;
+const NUVEM = '<svg class="nuvem" width="120" height="44" viewBox="0 0 120 44"><path fill="#fff" d="M20 44a16 16 0 0 1 0-32c3 0 5 .6 7.500 1.800A26 26 0 0 1 76 14a18 18 0 0 1 10-2.500A16.300 16.300 0 0 1 86 44z"/></svg>';
+const ceu = () => `<div class="ceu" aria-hidden="true">${ESTRELAS}<span class="astro"></span>${Temas.noite() ? '' : NUVEM + NUVEM}${Temas.cenario()}</div>`;
 const FASES = { amanhecer: [1, 0.95, 0.94], dia: [1, 1, 1], poente: [1.02, 0.87, 0.78], noite: [0.5, 0.56, 0.8] };
 function pintarCeu() {
   const c = $('.capa');
   if (!c) return;
   const h = Temas.noite() ? 21.5 : horaAgora(), fase = h >= 5 && h < 7 ? 'amanhecer' : h >= 7 && h < 17 ? 'dia' : h >= 17 && h < 18.75 ? 'poente' : 'noite', noite = fase === 'noite';
   const f = noite ? ((h + 24 - 18.75) % 24) / 10.25 : (h - 5) / 13.75, a = $('.astro', c);
-  if (c.dataset.fase !== fase) { c.dataset.fase = fase; a.innerHTML = Temas.noite() ? SOL : noite ? LUA : SOL; Gato.luz(Temas.luz(fase, FASES[fase])); Temas.pintar(c, fase); Gato.tapete(Temas.LISTA[Temas.atual].sombra); }
+  if (c.dataset.fase !== fase) { c.dataset.fase = fase; Gato.luz(Temas.luz(fase, FASES[fase])); Temas.pintar(c, fase); Gato.tapete(Temas.LISTA[Temas.atual].sombra); }
   a.style.setProperty('--x', f.toFixed(3)); a.style.setProperty('--y', (1 - Math.sin(Math.PI * f)).toFixed(3));
 }
 setInterval(() => { pintarCeu(); if ($('.capa')) mostrarHumor(); const t = $('.capa h1'); if (t && S.pronto) t.textContent = `${saudacao()}, ${S.nome}`; }, 60000);
@@ -446,7 +448,7 @@ function abrirCardapio(k, zangou) {
   const bravo = Gato.bravos(), h = bravo ? { cheio: true } : humor(k), como = bravo ? 'está aborrecido. Dê um tempinho a ele.' : h.cheio ? 'está satisfeito' : h.fome ? 'está com fome' : h.feliz ? 'está feliz' : 'está tranquilo', d = document.createElement('div');
   if (zangou) ['akira', 'cutico'].forEach((x) => subir(x, 'bravo'));
   d.className = 'cardapio'; if (!h.cheio) d.style.setProperty('--meia', COMIDAS[k].length * 29 + 8 + 'px'); d.style.setProperty('--onde', Gato.onde(k));
-  d.innerHTML = `<p role="status">${zangou ? 'Eles se aborreceram com tantos toques.' : `${NOME_BICHO[k]} ${como}`}</p>${h.cheio ? '' : `<div>${COMIDAS[k].map(([c, n]) => `<button aria-label="Dar ${n.toLowerCase()} ao ${NOME_BICHO[k]}" title="${n}" ${at({ a: 'comida', k, c })}>${pixel(c, 3)}</button>`).join('')}</div>`}`;
+  d.innerHTML = `<p role="status">${zangou ? 'Eles se aborreceram com tantos toques.' : `${NOME_BICHO[k]} ${como}`}</p>${h.cheio ? '' : `<div>${COMIDAS[k].map(([c, n]) => `<button aria-label="Dar ${n.toLowerCase()} ao ${NOME_BICHO[k]}" title="${n}" ${at({ a: 'comida', k, c })}>${figura(c, 30)}</button>`).join('')}</div>`}`;
   caixa.append(d);
   if (document.activeElement?.classList.contains('nome-bicho')) $('button', d)?.focus();
   if (k === 'akira' && !bravo) Gato.esperar(h.cheio ? 6 : 9);
@@ -466,7 +468,7 @@ function subir(k, ...quais) {
   if (!caixa) return;
   const c = document.createElement('div');
   c.className = 'coracoes'; c.setAttribute('aria-hidden', 'true'); c.style.left = Gato.onde(k);
-  c.innerHTML = quais.map((q, i) => pixel(q, i % 2 ? 3 : 4)).join('');
+  c.innerHTML = quais.map((q, i) => figura(q, quais.length > 1 ? (i % 2 ? 22 : 30) : 44)).join('');
   caixa.append(c); setTimeout(() => c.remove(), 2600);
 }
 Gato.tocar(abrirCardapio);
@@ -477,7 +479,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharCard
 const bilhetesAbertos = () => S.bilhetes.filter((b) => !b.data || b.data <= hoje());
 function garrafa() {
   const l = bilhetesAbertos(), novos = l.filter((b) => !b.lido).length;
-  return l.length ? `<button class="garrafa ${novos ? 'nova' : ''}" data-a="garrafa" aria-label="${novos ? 'Abrir bilhete novo' : 'Ler os bilhetes'}">${pixel('garrafa', 4)}</button>` : '';
+  return l.length ? `<button class="garrafa ${novos ? 'nova' : ''}" data-a="garrafa" aria-label="${novos ? 'Abrir bilhete novo' : 'Ler os bilhetes'}">${figura('garrafa', 92)}</button>` : '';
 }
 function lerBilhete(i) {
   const l = bilhetesAbertos(), b = l[i];
@@ -502,43 +504,29 @@ const telaEscrever = () => `<div class="miolo" style="max-width:640px"><div clas
   <div class="campo"><label for="b-data">Só abrir a partir de</label><input id="b-data" type="date" name="data" aria-describedby="b-aj"><p class="ajuda" id="b-aj">Em branco, abre na hora.</p></div>
   <div class="campo acoes" style="margin:0"><button class="btn" value="link">Copiar link</button><button class="btn claro" value="aqui">Pôr na garrafa deste aparelho</button></div><div class="campo" id="b-link" hidden></div></form></div>`;
 
-/* Pixel art da areia: cada letra é um pixel. */
-const PIXEL = {
-  manga: ['......tt..', '.....tFF..', '...aaaRr..', '..aaaaRrr.', '.aAaaaaRr.', '.aAaaaaaR.', '.aaaaaaa..', '..aaaaa...'],
-  bravo: ['..kkk..kkk..', '.kkkkkkkkkk.', 'kkkkkkkkkkkk', 'kkkkkkkkkkkk', '.kkkkkkkkkk.', '.....rr.....', '....rr......', '...rrrr.....', '.....rr.....', '....rr......', '....r.......'],
-  taxi: ['.....aaaaaaa......', '....aGGkGGGaa.....', '...aGGGkGGGGaa....', '.aaaaaaaaaaaaaaaa.', 'aakkaakkaakkaakkaA', 'aaaaaaaaaaaaaaaaar', 'aakkkaaaaaaakkkaaa', '..kwk.......kwk...', '..kkk.......kkk...'],
-  poste: ['..kkk..', '.kAAAk.', '.AAAAA.', '.AAAAA.', '..AAA..', '..kkk..', ...Array(9).fill('...k...'), '..kkk..'],
-  ovelha: ['...wwwwwww....', '..wwwwwwwwkk..', '.wwwnwwwwkkkk.', '.wwwwwnwwkwkk.', '.wwnwwwwwwkkk.', '..wwwwnwwwk...', '...wwwwwww....', '...k.k..k.k...', '...k.k..k.k...'],
-  girassol: ['..a.a.a..', '.aaaaaaa.', 'aaacccaaa', '.acCCCca.', 'aaacccaaa', '.aaaaaaa.', '..a.F.a..', '....F....', '.ff.F....', '..ffF.ff.', '....Fff..', '....F....', '....F....'],
-  novelo: ['...rrrrr....', '..rRrrRrr...', '.rRrrRrrRr..', '.rrrRrrRrr..', '.rrRrrRrrr..', '.rRrrRrrRr..', '..rrRrrRr...', '...rrrrr.rr.', '........r..r'],
-  vaso: ['...f...f...', '.ff.f.f.ff.', 'fFf.fFf.fFf', '.fFffFffFf.', '..fFfFfFf..', '...fFFFf...', '..rrrrrrr..', '..RRRRRRR..', '...rrrrr...', '...rrrrr...', '...rrrrr...'],
-  boneco: ['...kkkkk...', '...kkkkk...', '..rrrrrrr..', '...wwwwn...', '..wwkwkwn..', '..wwwawwn..', '...wwwwn...', '..rrrrrrr..', '.wwwwwwrwn.', 'wwwwkwwrwwn', 'wwwwwwwwwnn', 'nwwwkwwwwnn', '.nnnnnnnnn.'],
-  pinheiro: ['.....F.....', '....FfF....', '...FffFF...', '....fFF....', '...FffFF...', '..FffffFF..', '...ffFFF...', '..FffffFF..', '.FffffffFF.', 'FfffffffFFF', '....ttt....', '....ttt....'],
-  disco: ['.....bbbb.....', '....bGGGGb....', '...bGGkkGGb...', '..nnnnnnnnnn..', 'nnannnaannnann', '.vvvvvvvvvvvv.', '...v......v...'],
-  foguete: ['.....r.....', '....rrr....', '....wwn....', '...wwwwn...', '...wbbwn...', '...wbbwn...', '...wwwwn...', '..rwwwwnr..', '.rrwwwwnrr.', '.r.rrrrr.r.', '....aAa....', '.....a.....'],
-  racao: ['..........', '..c..C....', '.ccc.CC.c.', '.cCccccccc', 'rrrrrrrrrr', 'rRRRRRRRRr', '.rrrrrrrr.', '..rrrrrr..'],
-  sache: ['.rrrrrrrr.', '.rwrwrwrr.', '.rrrrrrrr.', '.raaaaaar.', '.rakaakar.', '.raaaaaar.', '.rraaaarr.', '.rrrrrrrr.'],
-  peixe: ['..........', '...bbbb..b', '.bbbbbbbbb', 'bkbbbbbbb.', 'bbbnnnbbb.', '.bnnnnbbbb', '...nnn...b', '..........'],
-  fruta: ['.....t....', '....tFF...', '..fftff...', '.fGffffff.', '.fGffffFf.', '.ffffffFf.', '..ffffFf..', '...ffff...'],
-  castanha: ['..........', '...CCCC...', '..CcccCC..', '.CcccccCC.', '.CccccccC.', '.PPPPPPPP.', '..PpppPP..', '...PPPP...'],
-  milho: ['....aa....', '...aAaa...', '...AaAa...', '.f.aAaA.f.', '.ffAaAaff.', '..fFaAFf..', '..ffFFff..', '....ff....'],
-  coracao: ['.rr..rr.', 'rRRrrrrr', 'rRrrrrrr', 'rrrrrrrr', '.rrrrrr.', '..rrrr..', '...rr...'],
-  nuvem: ['......wwww......', '....wwwwwwww....', '..wwwwwwwwwwwww.', 'wwwwwwwwwwwwwwww', '.nnnnnnnnnnnnnn.'],
-  garrafa: ['............................', '...vvvvvvvvvvvvvv...........', '..vggggggggggggggvv.........', '.vgGppppppppppggggvvvvvv....', '.vggpPPPPPPPPpggggggggvtttt.', '.vggppppppppppggggggggvtttt.', '.vggpPPPPPPppgggggvvvvvv....', '..vggggggggggggggvv.........', '...vvvvvvvvvvvvvv...........'],
-  caranguejo: ['rr.........rr', 'r.r.......r.r', 'rrr.w...w.rrr', '.rr.k...k.rr.', '..r.r...r.r..', '..rrrrrrrrr..', '...rRRRRRr...', '.rrrRRRRRrrr.', 'r..rrrrrrr..r', '..r.r...r.r..'],
-  guarda: ['..........b..........', '......rrrwwwrrr......', '...bbrrrrwwwrrrrbb...', '..bbbrrrwwwwwrrrbbb..', '.bbbbrrrwwwwwrrrbbbb.', 'bbbbrrrrwwwwwrrrrbbbb', 'b..brr..rwwwr..rrb..b', '..........t..........', '..........t..........', '..........t..........', '..........t..........', '..........t..........', '..........t..........']
+/* ---------- Ícones lisos: comidas, corações, braveza e garrafa ---------- */
+const FIGURAS = {
+  racao: '<circle cx="8" cy="10" r="2.6" fill="#A8683A"/><circle cx="16" cy="10" r="2.600" fill="#A8683A"/><circle cx="12" cy="8.500" r="2.800" fill="#C07F4B"/><path fill="#D9485F" d="M2.500 11.500h19l-1.700 6.200A3 3 0 0 1 16.900 20H7.100a3 3 0 0 1-2.900-2.300z"/>',
+  sache: '<path fill="#D9485F" d="M6.500 2.500h11a1 1 0 0 1 1 1.100L18 6l.8 13a2.300 2.300 0 0 1-2.300 2.500h-9A2.300 2.300 0 0 1 5.200 19L6 6l-.5-2.400a1 1 0 0 1 1-1.100z"/><path fill="#FBE0A0" d="M8 9l2.400 1.300a6 6 0 0 1 3.200 0L16 9v4.500a4 4 0 0 1-8 0z"/><circle cx="10.500" cy="13" r=".8" fill="#5A2A33"/><circle cx="13.500" cy="13" r=".8" fill="#5A2A33"/>',
+  peixe: '<path fill="#5F9DBF" d="M2 12c2.500-4.500 6-6.500 9.800-6.500 3.200 0 5.500 1.700 7 4L22 6.800v10.400l-3.200-2.700c-1.500 2.300-3.800 4-7 4C8 18.500 4.500 16.500 2 12z"/><path fill="#CFE3EC" d="M2 12c3 2 9 3 14.500 1.500-1.300 3-3 5-6 5C7 18.300 4 15.800 2 12z" opacity=".8"/><circle cx="7.500" cy="10.500" r="1.200" fill="#17303C"/>',
+  fruta: '<path stroke="#6B4A2B" stroke-width="1.800" stroke-linecap="round" d="M12 8V4.500"/><path fill="#5F8A2A" d="M12.500 5.500C14 2.500 17 2 19 2.800c-.8 2.700-3.500 4.200-6.500 2.700z"/><circle cx="12" cy="14" r="7.500" fill="#8DB83F"/><ellipse cx="9.300" cy="11.500" rx="1.700" ry="2.400" fill="#C3DE86" transform="rotate(30 9.300 11.500)"/>',
+  castanha: '<path fill="#8A4F24" d="M12 3.500c5 1.500 8.500 5 8.500 10 0 4.500-3.800 7-8.500 7s-8.500-2.500-8.500-7c0-5 3.500-8.500 8.500-10z"/><path fill="#D9B07E" d="M4 15.500c2.200-1.500 13.800-1.500 16 0-1 3.300-4.300 5-8 5s-7-1.700-8-5z"/>',
+  milho: '<path fill="#F4C245" d="M12 2c3 1.500 4.500 5 4.500 9s-1.500 8-4.500 9.500C9 19 7.500 15 7.500 11S9 3.500 12 2z"/><path stroke="#D99E1E" stroke-width="1.100" stroke-linecap="round" fill="none" d="M10.300 5v9M13.700 5v9M8.300 8h7.400M8 11.500h8"/><path fill="#7FA83A" d="M12 21.500C7 21.500 4.500 17 5 10.500c3.500 1.500 6 5 7 11z"/><path fill="#5F8A2A" d="M12 21.500c5 0 7.500-4.500 7-11-3.500 1.500-6 5-7 11z"/>',
+  manga: '<path fill="#5F8A2A" d="M13.500 5C15 2.200 18 1.800 20 2.800c-1 2.600-3.600 3.700-6.500 2.200z"/><path fill="#F6A93B" d="M14 4.500c4.500.3 7 4 6 8.500-1.200 5.300-6 8.500-10.500 8C5 20.500 3 17 4.500 13.500 6 10 9 4.200 14 4.500z"/><path fill="#E2603F" d="M14 4.500c4.500.3 7 4 6 8.500-.5 2.200-1.600 4-3 5.300C18 13 16.500 8 11.800 5c.7-.3 1.400-.5 2.200-.5z" opacity=".85"/>',
+  coracao: '<path fill="#E4546B" d="M12 20.500C6.500 16.500 3 13.200 3 9a4.800 4.800 0 0 1 9-2.300A4.800 4.800 0 0 1 21 9c0 4.200-3.500 7.500-9 11.500z"/>',
+  bravo: '<path fill="#53606B" d="M7 14.500a4.500 4.500 0 0 1-.4-9A5.500 5.500 0 0 1 17 6.300a4.200 4.200 0 0 1 .3 8.200z"/><path fill="#F4C245" d="M12.800 11l-4 6h3l-1.200 5 5-7h-3.200l1.400-4z"/>',
+  garrafa: ['0 0 64 26', '<path fill="#8FD3C1" d="M10 2h26c6 0 8 5 14 5h4v12h-4c-6 0-8 5-14 5H10C5 24 2 19 2 13S5 2 10 2z"/><rect x="11" y="7" width="22" height="12" rx="2" fill="#FFF6DE"/><path stroke="#C9A970" stroke-width="1.800" stroke-linecap="round" d="M15 11h14M15 15h9"/><path stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7" d="M11 4.800h22"/><rect x="53" y="8" width="9" height="10" rx="2.500" fill="#A8744A"/>']
 };
-const TINTA = { r: '#D9485F', R: '#F07A83', w: '#FFFFFF', k: '#142B28', b: '#2F8FC4', t: '#855A35', n: '#E3F1F5', v: '#2E8F7B', g: '#9FD9C8', G: '#E6FAF3', p: '#FFF6DE', P: '#C9A970', a: '#F4C245', A: '#FBDD7E', c: '#B5743A', C: '#7D4A20', f: '#8DB83F', F: '#5F8A2A' };
-const pixel = (n, t = 4) => { const g = PIXEL[n], w = g[0].length; return `<svg width="${w * t}" height="${g.length * t}" viewBox="0 0 ${w} ${g.length}" shape-rendering="crispEdges">${g.map((l, y) => [...l].map((c, x) => (TINTA[c] ? `<path fill="${TINTA[c]}" d="M${x} ${y}h1v1h-1z"/>` : '')).join('')).join('')}</svg>`; };
+const figura = (n, larg = 28) => { const f = FIGURAS[n], [v, d] = Array.isArray(f) ? f : ['0 0 24 24', f], [, , w, h] = v.split(' '); return `<svg width="${larg}" height="${Math.round(larg * h / w)}" viewBox="${v}" fill="none" aria-hidden="true">${d}</svg>`; };
 
 /* ---------- Desenho da página ---------- */
 function render() {
   const f = document.activeElement, alvo = f?.dataset?.a ? [...f.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : f?.id && f.id !== 'tela' ? '#' + f.id : '';
-  Temas.aplicar(S.tema, pixel);
+  Temas.aplicar(S.tema);
   $('#marca-nome').textContent = S.nome ? `Carteirinha da ${S.nome}` : 'Carteirinha';
   $('#nav').hidden = !S.pronto;
   $('#nav').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" ${U.tela === k ? 'aria-current="page"' : ''}>${IC[k]}${t}</a>`).join('');
-  const faixa = S.exemplo ? '<div class="faixa"><div class="miolo"><span>Dados de exemplo</span><button class="link" data-a="limpar-exemplo">Começar do zero</button></div></div>' : '';
+  const faixa = S.exemplo ? '<div class="miolo"><div class="faixa"><span>Dados de exemplo</span><button class="link" data-a="limpar-exemplo">Começar do zero</button></div></div>' : '';
   $('#tela').innerHTML = !S.pronto || U.tela === 'escrever' ? telaBoasVindas() : faixa + { inicio: telaInicio, dinheiro: telaDinheiro, agenda: telaAgenda, tarefas: telaTarefas }[U.tela]();
   if (U.tela === 'escrever') $('#tela').innerHTML = telaEscrever();
   U.colou = '';
@@ -871,7 +859,7 @@ let instalar = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instalar = e; });
 function ajustes() {
   jan.innerHTML = `<div class="jan"><div class="cab"><h2 id="jan-t">Ajustes</h2><button class="so-icone" data-fechar aria-label="Fechar">${IC.x}</button></div>
-    <fieldset class="temas"><legend>Tema</legend>${Object.entries(Temas.LISTA).map(([k, t]) => `<label><input type="radio" name="tema" value="${k}" ${k === Temas.atual ? 'checked' : ''}><span style="--a:${t.sempreNoite ? '#15103A' : '#CDEBF2'};--b:${t.chao[0]}">${pixel(t.enfeites[1][0], 2)}</span>${t.nome}</label>`).join('')}</fieldset>
+    <fieldset class="temas"><legend>Tema</legend>${Object.entries(Temas.LISTA).map(([k, t]) => `<label><input type="radio" name="tema" value="${k}" ${k === Temas.atual ? 'checked' : ''}>${Temas.miniatura(k)}${t.nome}</label>`).join('')}</fieldset>
     ${Sinc.ativo() ? '' : '<p>Os dados ficam só neste aparelho. Baixe uma cópia de vez em quando.</p>'}
     <div class="opcoes">${Sinc.ligavel() ? '<button class="btn claro" data-o="sinc">Sincronizar aparelhos</button>' : ''}<button class="btn" data-o="copia">Baixar cópia</button><button class="btn claro" data-o="rest">Restaurar cópia</button>${S.pronto ? '<button class="btn claro" data-o="saldo">Corrigir nome e saldo</button>' : ''}<button class="btn claro" data-o="inst">Instalar no aparelho</button>${S.pronto ? '<button class="btn perigo" data-o="zerar">Apagar tudo</button>' : ''}</div><p id="passo" class="fraco" style="margin-top:12px" role="status"></p></div>`;
   const acao = {
