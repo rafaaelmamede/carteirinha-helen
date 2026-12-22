@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "Carteirinha da Helen",
+  "short_name": "Carteirinha",
+  "description": "Dinheiro, contas fixas, agenda e tarefas.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0E3A34",
+  "theme_color": "#0E3A34",
+  "categories": ["productivity", "finance"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Dinheiro", "url": "./#dinheiro" },
+    { "name": "Contas fixas", "url": "./#dinheiro/contas" },
+    { "name": "Agenda", "url": "./#agenda" }
+  ]
+}
