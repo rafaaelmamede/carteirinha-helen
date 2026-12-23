@@ -399,7 +399,7 @@ function telaAgenda() {
   return `<div class="miolo"><div class="cab">${seletorMes('calMes')}<div class="filtros"><button class="btn claro" data-a="hoje">Hoje</button><button class="btn" ${at({ a: 'novo-comp', d })}>Marcar</button></div></div>
     <div class="duas agenda"><div class="cal"><div class="semana" aria-hidden="true">${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].map((s) => `<span>${s}</span>`).join('')}</div><div class="grade">${g}</div>
       <div class="legenda"><span><i></i>Compromisso</span><span><i style="background:var(--conta)"></i>Conta</span><span><i style="background:var(--ceu-600)"></i>Tarefa</span><span><i style="background:var(--goiaba-600)"></i>Data especial</span></div></div>
-    <section aria-live="polite"><div class="cab"><h2>${quando(d)}</h2></div>${l.length ? `<ul class="painel">${l.join('')}</ul>` : '<div class="vazio">Dia livre.</div>'}
+    <section><div class="gato toca"></div><div aria-live="polite"><div class="cab"><h2>${quando(d)}</h2></div>${l.length ? `<ul class="painel">${l.join('')}</ul>` : '<div class="vazio">Dia livre.</div>'}</div>
       <div class="cab datas"><h2>Datas especiais</h2><button class="link" data-a="data">Nova</button></div>${S.datas.length ? `<ul class="painel">${S.datas.map((x) => [proxima(x).d, x]).sort((p, q) => p[0].localeCompare(q[0])).map(([, x]) => linhaData(x)).join('')}</ul>` : '<div class="vazio">Aniversários, namoro, viagens.</div>'}</section></div></div>`;
 }
 function telaTarefas() {
@@ -433,8 +433,8 @@ setInterval(() => { pintarCeu(); if ($('.capa')) mostrarHumor(); const t = $('.c
  * Cada refeição enche 60 de 100, e a barriga esvazia em 48 horas. Com menos de 25, o bicho fica com fome.
  * O humor soma a barriga com um agrado por conta paga no mês. */
 const COMIDAS = { akira: [['racao', 'Ração'], ['sache', 'Sachê'], ['peixe', 'Peixe']], cutico: [['fruta', 'Fruta'], ['castanha', 'Castanha'], ['milho', 'Milho'], ['manga', 'Manga']] };
-/** O Akira mora no Início; o Cutico, na janela Marcar. */
-const CENA = { akira: Gato, cutico: Toca }, caixaDe = (k) => (k === 'akira' ? $('#tela .gato') : $('.gato', jan));
+/** O Akira mora no Início; o Cutico, na Agenda. */
+const CENA = { akira: Gato, cutico: Toca }, caixaDe = (k) => $(k === 'akira' ? '.palco-in .gato' : '.toca');
 const NOME_BICHO = { akira: 'Akira', cutico: 'Cutico' };
 const contasPagasNoMes = () => doMes(mesDe(hoje())).filter((l) => l.contaId && l.tipo === 'saida' && l.pago).length;
 const barriga = (k) => { const b = S.bichos[k]; return b ? Math.max(0, Math.min(100, b.nivel - Math.max(0, Date.now() - b.em) / 36e5 / 48 * 100)) : 50; };
@@ -478,7 +478,7 @@ function subir(k, ...quais) {
 }
 Gato.tocar(abrirCardapio); Toca.tocar(abrirCardapio);
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.gato')) fecharCardapio(); });
-document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if ($('.cardapio', jan)) e.preventDefault(); fecharCardapio(); }); // na janela, Esc fecha primeiro o cardápio
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharCardapio(); });
 
 /* ---------- Bilhetes na garrafa ---------- */
 const bilhetesAbertos = () => S.bilhetes.filter((b) => !b.data || b.data <= hoje());
@@ -535,6 +535,8 @@ function render() {
   $('#tela').innerHTML = !S.pronto || U.tela === 'escrever' ? telaBoasVindas() : { inicio: telaInicio, dinheiro: telaDinheiro, agenda: telaAgenda, tarefas: telaTarefas }[U.tela]() + faixa;
   if (U.tela === 'escrever') $('#tela').innerHTML = telaEscrever();
   U.colou = '';
+  /* O Cutico tem uma frutinha por conta paga no mês. */
+  if (caixaDe('cutico')) { Toca.montar(caixaDe('cutico')); mostrarHumor(); Toca.frutas(contasPagasNoMes()); }
   if (caixaDe('akira')) {
     Gato.montar(caixaDe('akira'));
     mostrarHumor();
@@ -807,10 +809,6 @@ function formComp(id, d) {
       concluir(() => { if (c) Object.assign(c, r); else S.comp.push({ id: novoId(), ...r, exc: [] }); U.dia = c && r.rep ? U.dia : r.data; if (!c) U.calMes = mesDe(r.data); }, 'Compromisso salvo');
     }
   });
-  if (c) return;
-  /* O Cutico faz companhia a quem marca, com uma frutinha por conta paga no mês. */
-  $('.campos', jan).insertAdjacentHTML('beforebegin', '<div class="gato toca"></div>');
-  Toca.montar(caixaDe('cutico')); mostrarHumor(); Toca.frutas(contasPagasNoMes());
 }
 function formTarefa(id) {
   const t = S.tarefas.find((x) => x.id === id);

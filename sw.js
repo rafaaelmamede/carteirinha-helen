@@ -5,7 +5,7 @@
  * Os dados da Helen ficam no navegador (localStorage), não aqui.
  * Ao mudar a lista de arquivos, troque VERSAO.
  */
-const VERSAO = 'helen-v9';
+const VERSAO = 'helen-v10';
 const ARQUIVOS = [
   './',
   './estilo.css',

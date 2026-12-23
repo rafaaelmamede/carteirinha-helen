@@ -2,7 +2,7 @@
 /* Akira (gato frajola) e Cutico (cutia) em 3D, com superfície lisa.
  * Tudo é modelado em código e desenhado com WebGL puro, sem biblioteca.
  * As formas são modeladas em modelos/modelar.js, que grava as malhas prontas em bichos.bin.
- * Cada bicho tem a sua cena: `Gato` (Akira, no Início) e `Toca` (Cutico, na janela Marcar).
+ * Cada bicho tem a sua cena: `Gato` (Akira, no Início) e `Toca` (Cutico, na Agenda).
  * Uso: Gato.montar(elemento) e Toca.montar(elemento). */
 const [Gato, Toca] = (() => {
   const { max, min, hypot } = Math;
