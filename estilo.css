@@ -1,6 +1,6 @@
 /* Carteirinha da Helen: tokens em três camadas (primitivo, semântico, componente) */
 :root{
-  --onda:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 7'%3E%3Cpath d='M0 3.500Q4-2 8 3.500T16 3.500' fill='none' stroke='%23000' stroke-width='2.600'/%3E%3C/svg%3E");
+  --onda:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 7'%3E%3Cpath d='M-8 3.500Q-4 9 0 3.500T8 3.500T16 3.500T24 3.500' fill='none' stroke='%23000' stroke-width='2.600'/%3E%3C/svg%3E");
   /* 1. Primitivos */
   --mata-900:#0E3A34; --mata-700:#17564C; --mata-600:#1F6B5E; --mata-200:#BFD9D0; --mata-100:#DCEAE4; --mata-50:#EDF4F1;
   --goiaba-600:#C2324F; --goiaba-100:#FBE3E7;
@@ -105,6 +105,18 @@ button{cursor:pointer}
 .quem{display:flex;align-items:center;gap:var(--e5)} .quem .acoes{margin-top:var(--e3)} .quem+.bloco{margin-top:var(--e6)}
 .foto{position:relative;width:148px;height:148px;padding:0;border:0;font-size:64px;line-height:1}
 .foto i{position:absolute;right:2px;bottom:2px;display:grid;place-items:center;width:42px;height:42px;border:3px solid var(--fundo);border-radius:50%;background:var(--principal);color:var(--sobre-principal)} .foto:hover i{background:var(--principal-forte)} .foto i svg{width:20px;height:20px}
+.conquistas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--e4) var(--e2)}
+.conquistas button{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:6px 0;border:0;border-radius:16px;background:none;color:var(--texto-2);font-size:14.5px;line-height:1.25} .conquistas button:hover{background:var(--mata-100)}
+.conquistas i{display:grid;place-items:center;width:72px;height:72px;border:2px dashed var(--linha-forte);border-radius:22px;color:var(--linha-forte)} .conquistas svg{width:38px;height:38px;opacity:.55}
+.conquistas .ok{color:var(--texto);font-weight:600} .conquistas .ok i{border:0;background:var(--cor);color:var(--principal-forte);rotate:var(--giro)} .conquistas .ok svg{opacity:1} .conquistas button:not(.ok) svg{--cor:var(--fundo)}
+/* Retrospectiva: uma frase por quadro, com a onda do calçadão embaixo */
+.retro{position:relative;display:flex;flex-direction:column;min-height:min(480px,80dvh);background:var(--principal);color:var(--branco);isolation:isolate}
+.retro.r1{background:var(--sol-400);color:var(--mata-900)} .retro.r2{background:var(--mata-900)}
+.retro::after{content:"";position:absolute;inset:auto 0 92px;height:42px;z-index:-1;background:currentColor;opacity:.16;-webkit-mask:var(--onda) 0/96px 42px repeat-x;mask:var(--onda) 0/96px 42px repeat-x}
+.retro .so-icone{color:inherit} .retro .so-icone:hover{background:rgb(255 255 255/.16)} .retro .link{color:inherit}
+.retro p{margin-block:auto;padding-bottom:64px;font-size:20px} .retro strong{display:block;margin-block:4px 6px;font-weight:800;font-size:68px;line-height:1.02;letter-spacing:-.045em;overflow-wrap:anywhere} .retro .longo{font-size:42px}
+.pontos{display:flex;flex:1;gap:5px} .pontos i{flex:1;height:4px;border-radius:4px;background:currentColor;opacity:.3} .pontos .ja{opacity:1}
+.retro :focus-visible{outline-color:currentColor}
 /* Garrafa com bilhete */
 .garrafa{position:absolute;z-index:2;left:24px;bottom:18px;padding:8px;border:0;background:none;border-radius:14px;line-height:0;rotate:-7deg;transition:rotate var(--mov)}
 .garrafa.nova{animation:chama 3.2s ease-in-out infinite} .garrafa:hover{rotate:0deg}
@@ -287,6 +299,7 @@ dialog[open]{animation:abrir 200ms ease-out} @keyframes abrir{from{transform:tra
 @media (max-width:680px){
   .miolo{padding-inline:var(--e4)}
   .topo .miolo{min-height:58px} .avatar{margin-left:auto;width:36px;height:36px;font-size:16px}
+  .conquistas button{font-size:13.5px} .conquistas i{width:62px;height:62px;border-radius:19px} .retro strong{font-size:58px} .retro .longo{font-size:36px}
   .foto{width:112px;height:112px;font-size:48px} .foto i{width:38px;height:38px} .quem{gap:var(--e4)} .marca{font-size:24px}
   .nav{position:fixed;z-index:15;inset:auto 0 0;height:calc(64px + env(safe-area-inset-bottom));margin:0;gap:0;padding:0 4px env(safe-area-inset-bottom);background:var(--palco);color:var(--sobre-palco)}
   .nav a{flex:1;flex-direction:column;justify-content:center;gap:3px;padding:0;font-size:13px} .nav a svg{display:block}

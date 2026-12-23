@@ -104,11 +104,12 @@ function gravar(daSinc = false) {
 }
 /** Muda os dados, grava e redesenha. Com `desfazer`, o aviso oferece voltar atrás. */
 function mudar(fn, msg, desfazer = false) {
-  const antes = salvoTxt;
+  const antes = salvoTxt, tinha = msg ? ganhas() : [];
   $('#aviso').innerHTML = '';
   fn();
-  const ok = gravar();
+  const ok = gravar(), novas = msg ? ganhas().filter((x) => !tinha.includes(x)) : [];
   render();
+  if (novas.length === 1) msg += `. Conquista: ${novas[0]}`;
   if (!ok) avisar('O navegador não deixou salvar. Baixe uma cópia em Ajustes.');
   else if (msg) avisar(msg, desfazer ? () => { S = JSON.parse(antes); gravar(); render(); avisar('Desfeito'); } : null);
 }
@@ -420,13 +421,70 @@ const retrato = () => (S.foto ? `<img src="${S.foto}" alt="">` : `<span aria-hid
 function telaPerfil() {
   const h = hoje(), m = mesDe(h), x = aniversario(), p = x && proxima(x), n = p && difDias(h, p.d);
   const contas = S.contas.filter((c) => c.tipo === 'saida' && contaVale(c, m)), pagas = contas.filter((c) => lancDaConta(c, m)?.pago).length;
-  const feitas = S.tarefas.filter((t) => t.feita && mesDe(iso(new Date(t.feita))) === m).length, metas = S.metas.filter((y) => guardado(y) < y.alvo);
+  const ano = anoRetro(), cq = conquistas(), feitas = S.tarefas.filter((t) => t.feita && mesDe(iso(new Date(t.feita))) === m).length, metas = S.metas.filter((y) => guardado(y) < y.alvo);
   return `<div class="miolo perfil"><section class="quem"><button class="foto" data-a="foto" aria-label="${S.foto ? 'Trocar foto' : 'Adicionar foto'}">${retrato()}<i>${IC.camera}</i></button>
-      <div><h1>${esc(S.nome)}</h1>${x ? `<p class="fraco">${n ? `Aniversário em ${+x.data.slice(8)} de ${MESES[+x.data.slice(5, 7) - 1]}, ${n === 1 ? 'falta 1 dia' : `faltam ${n} dias`}` : 'Hoje é seu aniversário'}</p>` : ''}<div class="acoes"><button class="btn claro" data-a="perfil">Editar perfil</button></div></div></section>
+      <div><h1>${esc(S.nome)}</h1>${x ? `<p class="fraco">${n ? `Aniversário em ${+x.data.slice(8)} de ${MESES[+x.data.slice(5, 7) - 1]}, ${n === 1 ? 'falta 1 dia' : `faltam ${n} dias`}` : 'Hoje é seu aniversário'}</p>` : ''}<div class="acoes">${quadros(ano).length ? `<button class="btn" ${at({ a: 'retro', ano })}>Seu ${ano}</button>` : ''}<button class="btn claro" data-a="perfil">Editar perfil</button></div></div></section>
     <section class="bloco"><div class="cab"><h2>${maiusc(MESES[+m.slice(5) - 1])}</h2><button class="link" ${at({ a: 'fechamento', m })}>Fechamento</button></div>
       <dl class="resumo"><div><dt>Contas pagas</dt><dd class="num">${pagas} de ${contas.length}</dd></div><div><dt>Tarefas concluídas</dt><dd class="num">${feitas}</dd></div><div><dt>Metas em andamento</dt><dd class="num">${metas.length}</dd></div></dl>
-      ${metas.map((y) => { const g = guardado(y), q = Math.max(0, Math.floor(g / y.alvo * 100)); return `<div class="barra-l"><div class="barra-t"><b>${esc(y.nome)}</b><span class="num">${q}%</span></div><div class="trilho"><i style="width:${q}%"></i></div><small class="num">${din(g)} de ${din(y.alvo)}</small></div>`; }).join('')}</section></div>`;
+      ${metas.map((y) => { const g = guardado(y), q = Math.max(0, Math.floor(g / y.alvo * 100)); return `<div class="barra-l"><div class="barra-t"><b>${esc(y.nome)}</b><span class="num">${q}%</span></div><div class="trilho"><i style="width:${q}%"></i></div><small class="num">${din(g)} de ${din(y.alvo)}</small></div>`; }).join('')}</section>
+    <section class="bloco"><div class="cab"><h2>Conquistas</h2><span class="fraco num">${cq.filter((c) => c.ok).length} de ${cq.length}</span></div>
+      <ul class="conquistas">${cq.map((c, i) => `<li><button class="${c.ok ? 'ok' : ''}" style="--cor:${BICHOS[c.b][1]};--giro:${(i * 7) % 5 - 2}deg" ${at({ a: 'conquista', i })}><i>${bicho(c.b)}</i>${c.nome}<span class="so-leitor">${c.ok ? ', conquistada' : ', ainda não'}</span></button></li>`).join('')}</ul></section></div>`;
 }
+/* ---------- Conquistas e retrospectiva ---------- */
+/** Tudo sai dos próprios registros: nada a preencher nem a guardar. `n` de `de` é o andamento. */
+function conquistas() {
+  const mh = mesDe(hoje()), saidas = S.contas.filter((c) => c.tipo === 'saida'), pagas = S.lanc.filter((l) => l.contaId && l.tipo === 'saida' && l.pago).length;
+  const datas = [...S.lanc.map((l) => mesDe(l.data)), ...saidas.map((c) => c.desde)].filter((m) => m <= mh).sort();
+  let emDia = 0, azul = 0, melhor = 0, limite = 0;
+  for (let m = datas[0]; m && m <= mh; m = somaMes(m, 1)) {
+    const cs = saidas.filter((c) => contaVale(c, m)), t = totais(m), fechado = m < mh;
+    if (cs.length && cs.every((c) => lancDaConta(c, m)?.pago)) emDia = 1;
+    azul = fechado && t.entrou > t.saiu ? azul + 1 : 0; melhor = Math.max(melhor, azul);
+    const lim = Object.entries(S.limites);
+    if (fechado && t.saiu && lim.length && lim.every(([k, v]) => soma(doMes(m), (l) => l.pago && l.tipo === 'saida' && l.cat === k) <= v)) limite = 1;
+  }
+  const guardou = S.metas.some((x) => x.mov.some((y) => y.valor > 0)), feitas = S.tarefas.filter((t) => t.feita).length;
+  return [
+    ['Primeira conta', 'cao', 'Marcar uma conta fixa como paga', pagas, 1], ['Mês em dia', 'gato', 'Pagar todas as contas fixas de um mês', emDia, 1],
+    ['25 contas', 'tartaruga', 'Pagar 25 contas fixas', pagas, 25], ['3 meses no azul', 'peixe', 'Fechar 3 meses seguidos com sobra', melhor, 3],
+    ['Primeira reserva', 'coelho', 'Guardar dinheiro numa meta', +guardou, 1], ['Meta alcançada', 'estrela', 'Chegar ao valor de uma meta', +S.metas.some((x) => guardado(x) >= x.alvo), 1],
+    ['No limite', 'caranguejo', 'Fechar um mês dentro dos limites de gasto', limite, 1], ['10 tarefas', 'passaro', 'Concluir 10 tarefas', feitas, 10]
+  ].map(([nome, b, como, n, de]) => ({ nome, b, como, n: Math.min(n, de), de, ok: n >= de }));
+}
+const ganhas = () => conquistas().filter((c) => c.ok).map((c) => c.nome);
+function contarConquista(i) { const c = conquistas()[i]; avisar(`${c.como}${c.ok ? ': conseguido' : c.de > 1 ? `: ${c.n} de ${c.de}` : ''}`); }
+/** Quadros da retrospectiva de um ano: [texto de cima, destaque, texto de baixo]. O que não aconteceu não aparece. */
+function quadros(ano) {
+  const h = hoje(), doAno = (d) => !!d && d.slice(0, 4) === ano, l = S.lanc.filter((x) => x.pago && doAno(x.data)), q = [], n = (x, um, uns) => (x === 1 ? um : uns);
+  const contas = l.filter((x) => x.contaId && x.tipo === 'saida').length, guardou = S.metas.reduce((s, x) => s + soma(x.mov, (y) => doAno(y.data)), 0);
+  const meses = Array.from({ length: 12 }, (_, i) => `${ano}-${p2(i + 1)}`).filter((m) => m < mesDe(h)).map((m) => ({ m, t: totais(m) })).filter((x) => x.t.entrou || x.t.saiu).map((x) => ({ m: x.m, v: x.t.entrou - x.t.saiu })).sort((a, b) => b.v - a.v);
+  const g = {}; l.forEach((x) => { if (x.tipo === 'saida') g[x.cat] = (g[x.cat] || 0) + x.valor; });
+  const top = Object.entries(g).sort((a, b) => b[1] - a[1])[0], feitas = S.tarefas.filter((t) => t.feita && doAno(iso(new Date(t.feita)))).length;
+  const metas = S.metas.filter((x) => { let s = 0; const dia = guardado(x) >= x.alvo && [...x.mov].sort((a, b) => a.data.localeCompare(b.data)).find((y) => (s += y.valor) >= x.alvo); return dia && doAno(dia.data); });
+  if (contas) q.push(['Você pagou', contas, n(contas, 'conta fixa', 'contas fixas')]);
+  if (guardou > 0) q.push(['Você guardou', din(guardou), 'nas suas metas']);
+  if (meses.length > 1 && meses[0].v > 0) q.push(['O mês em que mais sobrou', maiusc(MESES[+meses[0].m.slice(5) - 1]), din(meses[0].v)]);
+  if (top) q.push(['Seu maior gasto foi com', top[0], din(top[1])]);
+  if (feitas) q.push(['Você concluiu', feitas, n(feitas, 'tarefa', 'tarefas')]);
+  if (metas.length) q.push([n(metas.length, 'Meta alcançada', 'Metas alcançadas'), metas.map((x) => x.nome).join(', '), '']);
+  return q.length ? [[ano === h.slice(0, 4) && h.slice(5, 7) !== '12' ? 'Seu ano até aqui' : 'Seu ano', ano, ''], ...q] : [];
+}
+/** Em janeiro, a retrospectiva ainda é a do ano que passou. */
+const anoRetro = () => { const h = hoje(), a = +h.slice(0, 4), ant = String(a - 1); return h.slice(5, 7) === '01' && quadros(ant).length ? ant : String(a); };
+function retrospectiva(ano, i = 0) {
+  const q = quadros(ano), [cima, meio, baixo] = q[i], fim = i === q.length - 1, ant = String(+ano - 1);
+  jan.innerHTML = `<div class="jan retro r${i % 3}"><div class="cab"><h2 id="jan-t" class="so-leitor">Retrospectiva de ${ano}</h2><span class="pontos" aria-hidden="true">${q.map((_, k) => `<i ${k <= i ? 'class="ja"' : ''}></i>`).join('')}</span><button class="so-icone" data-fechar aria-label="Fechar">${IC.x}</button></div>
+    <p aria-live="polite">${esc(cima)} <strong class="${String(meio).length > 11 ? 'longo' : ''}">${esc(meio)}</strong> ${esc(baixo)}</p>
+    <div class="pe">${i ? '<button class="link" data-ir="-1">Voltar</button>' : ''}${fim && quadros(ant).length ? `<button class="link" data-ant>Ver ${ant}</button>` : ''}<button class="btn fim ${i % 3 === 1 ? '' : 'sol'}" data-ir="1">${fim ? 'Fechar' : i ? 'Próximo' : 'Começar'}</button></div></div>`;
+  const ir = (n) => { if (i + n < 0) return; if (i + n >= q.length) fechar(); else retrospectiva(ano, i + n); };
+  jan.querySelectorAll('[data-ir]').forEach((b) => { b.onclick = () => ir(+b.dataset.ir); });
+  if ($('[data-ant]', jan)) $('[data-ant]', jan).onclick = () => retrospectiva(ant);
+  $('[data-fechar]', jan).onclick = fechar;
+  $('.retro', jan).onkeydown = (e) => { const n = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (n && !(n > 0 && fim)) { e.preventDefault(); ir(n); } };
+  if (!jan.open) jan.showModal();
+  $('[data-ir="1"]', jan).focus();
+}
+
 function formPerfil() {
   const x = aniversario();
   formulario({
@@ -960,7 +1018,7 @@ function exemplo() {
 
 /* ---------- Toques ---------- */
 const ACOES = {
-  ajustes, perfil: formPerfil, foto: escolherFoto, comecar: () => formSaldo(true),
+  ajustes, retro: (d) => retrospectiva(d.ano), conquista: (d) => contarConquista(+d.i), perfil: formPerfil, foto: escolherFoto, comecar: () => formSaldo(true),
   exemplo: () => mudar(() => { const { bilhetes, tema, foto } = S, x = aniversario(); S = exemplo(); Object.assign(S, { tema, foto }); S.bilhetes.push(...bilhetes); if (x) S.datas.push(x); }),
   'limpar-exemplo': () => { const { nome, tema, foto } = S, bilhetes = S.bilhetes.filter((x) => !x.exemplo), datas = S.datas.filter((x) => x.id === ANIV); mudar(() => { S = Object.assign(vazio(), { nome, tema, foto, bilhetes, datas }); }, 'Exemplos apagados', true); formSaldo(true); },
   'novo-lanc': (d) => formLanc(null, d.tipo), lanc: (d) => formLanc(d.id), conta: (d) => formConta(d.id), quitar: formQuitar, limite: (d) => formLimite(d.cat), meta: (d) => formMeta(d.id), aporte: (d) => formAporte(d.id, !!d.tirar),
