@@ -55,9 +55,9 @@ const BICHOS = {
   caranguejo: ['Caranguejo', '#EE8E80', '<path fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" d="M6 15l-3.500 1M6.500 17.500l-3 2.500M18 15l3.500 1M17.500 17.500l3 2.500M6 12L4 9M18 12l2-3M9.500 10V7M14.500 10V7"/><ellipse cx="12" cy="14.500" rx="7" ry="5" fill="currentColor"/><path fill="currentColor" d="M4.500 9.500C1.500 9.500.8 6 2.500 3.500L4 6l2-2.500c1.500 2.500.5 6-1.500 6zM19.500 9.500c3 0 3.700-3.500 2-6L20 6l-2-2.500c-1.500 2.500-.5 6 1.500 6z"/><circle cx="9.500" cy="6.500" r="1.500" fill="currentColor"/><circle cx="14.500" cy="6.500" r="1.500" fill="currentColor"/><path fill="none" stroke="var(--cor)" stroke-width="1.200" stroke-linecap="round" d="M9.500 15.500c1.500 1.300 3.500 1.300 5 0"/>'],
   estrela: ['Estrela-do-mar', '#D3C3EE', '<path fill="currentColor" stroke="currentColor" stroke-width="2.500" stroke-linejoin="round" d="M12 3l2.700 6 6.300.7-4.700 4.300 1.300 6.500-5.600-3.300-5.600 3.300L7.700 14 3 9.700 9.300 9z"/><g fill="var(--cor)"><circle cx="10" cy="12" r="1.100"/><circle cx="14" cy="12" r="1.100"/><circle cx="12" cy="6" r=".7"/><circle cx="7" cy="18" r=".7"/><circle cx="17" cy="18" r=".7"/></g>']
 };
-const vazio = () => ({ v: 1, nome: 'Helen', pronto: false, exemplo: false, inicial: 0, lanc: [], contas: [], limites: {}, metas: [], comp: [], tarefas: [], desejos: [], datas: [], bilhetes: [], fechou: '', bichos: {}, tema: 'praia' });
+const vazio = () => ({ v: 1, nome: 'Helen', pronto: false, exemplo: false, inicial: 0, lanc: [], contas: [], limites: {}, metas: [], comp: [], tarefas: [], desejos: [], datas: [], bilhetes: [], fechou: '', bichos: {}, tema: 'samba', visual: 2 });
 /** Cópias antigas não têm as listas novas. */
-const completa = (d) => ({ ...vazio(), ...d });
+const completa = (d) => ({ ...vazio(), ...d, ...(d.visual >= 2 ? {} : { tema: 'samba', visual: 2 }) }); // quem vem do visual antigo começa no Samba
 
 const ehTxt = (x) => typeof x === 'string';
 const ehData = (x) => ehTxt(x) && /^\d{4}-\d\d-\d\d$/.test(x) && iso(dt(x)) === x;
@@ -225,9 +225,11 @@ function linhaData(x, comDia = false) {
 }
 const seletorMes = (chave, tag = 'h1') => `<div class="mes"><button class="so-icone" ${at({ a: 'mes', k: chave, n: -1 })} aria-label="Mês anterior">${IC.esq}</button><${tag} aria-live="polite">${nomeMes(U[chave])}</${tag}><button class="so-icone" ${at({ a: 'mes', k: chave, n: 1 })} aria-label="Próximo mês">${IC.dir}</button></div>`;
 
+const jan = $('#jan');
+
 /* ---------- Início ---------- */
 let P = null;
-/** Hora do dia, de 0 a 24. Com ?hora=19 no endereço, dá para ver a praia em outro horário. */
+/** Hora do dia, de 0 a 24. Com ?hora=19 no endereço, dá para ver a cena em outro horário. */
 const HORA_FIXA = parseFloat(new URLSearchParams(location.search).get('hora'));
 const horaAgora = () => { const d = new Date(); return HORA_FIXA >= 0 && HORA_FIXA < 24 ? HORA_FIXA : d.getHours() + d.getMinutes() / 60; };
 const saudacao = () => { const h = horaAgora(); return h < 5 || h >= 18 ? 'Boa noite' : h < 12 ? 'Bom dia' : 'Boa tarde'; };
@@ -243,20 +245,20 @@ function proximos() {
   if (+h.slice(8) <= 5 && S.fechou < ant && doMes(ant).length) junta('0', '', `<li class="linha"><span class="quando">Pronto</span><button class="corpo" ${at({ a: 'fechamento', m: ant })}><b>Fechamento de ${MESES[+ant.slice(5) - 1]}</b></button></li>`);
   return r.sort((x, y) => x.d.localeCompare(y.d) || x.hora.localeCompare(y.hora)).map((x) => x.html);
 }
-const capa = (oi, botoes) => `<section class="capa">${ceu()}<div class="fala"><h1>${oi}, ${esc(S.nome)}</h1><div class="acoes">${botoes}</div></div><div class="gato"></div>${garrafa()}</section>`;
+const capa = (oi, botoes) => `<section class="capa">${ceu()}<div class="miolo palco-in"><div class="fala"><h1>${oi}, ${esc(S.nome)}</h1><div class="acoes">${botoes}</div></div><div class="gato"></div>${garrafa()}</div></section>`;
 function telaInicio() {
   P = projecao();
   const livre = P.min.saldo, l = proximos();
-  return `<div class="miolo inicio">${capa(saudacao(), '<button class="btn" data-a="novo-lanc" data-tipo="saida">Gastei</button><button class="btn claro" data-a="novo-lanc" data-tipo="entrada">Recebi</button><button class="btn claro" data-a="novo-comp">Marcar compromisso</button>')}
-    <section class="mar"><figure class="fig"><figcaption>${livre >= 0 ? 'Livre para gastar' : `Vai faltar em ${curta(P.min.d)}`}<strong class="num">${din(Math.abs(livre))}</strong></figcaption><div id="grafico"></div></figure></section>
-    <section class="painel prox"><div class="cab"><h2>Próximos dias</h2><a class="link" href="#agenda">Agenda</a></div>
+  return `${capa(saudacao(), '<button class="btn sol" data-a="novo-lanc" data-tipo="saida">Gastei</button><button class="btn vazado" data-a="novo-lanc" data-tipo="entrada">Recebi</button><button class="btn vazado" data-a="novo-comp">Marcar</button>')}
+    <div class="miolo inicio"><section class="mar"><figure class="fig"><figcaption>${livre >= 0 ? 'Livre para gastar' : `Vai faltar em ${curta(P.min.d)}`}<strong class="num">${din(Math.abs(livre))}</strong></figcaption><div id="grafico"></div></figure></section>
+    <section class="prox"><div class="cab"><h2>Próximos dias</h2><a class="link" href="#agenda">Agenda</a></div>
       ${l.length ? `<ul>${l.slice(0, 5).join('')}</ul>` : '<p class="fraco">Nada marcado.</p>'}</section></div>`;
 }
 /** Linha em degraus: o saldo só muda no dia em que algo entra ou sai. */
 function desenharGrafico() {
   const el = $('#grafico');
   if (!el || !P) return;
-  const w = Math.max(260, el.clientWidth), alt = innerWidth > 900 ? 285 : 180, topo = 16, pe = 52, n = P.dias.length - 1;
+  const w = Math.max(260, el.clientWidth), alt = innerWidth > 900 ? 240 : 170, topo = 16, pe = 52, n = P.dias.length - 1;
   const vs = P.dias.map((x) => x.saldo).concat(P.tem, 0), max = Math.max(...vs), mn = Math.min(...vs), faixa = max - mn || 1;
   const X = (i) => 4 + (i / n) * (w - 8), Y = (v) => topo + ((max - v) / faixa) * (alt - topo - pe);
   let cam = `M${X(0)} ${Y(P.tem)}V${Y(P.dias[0].saldo)}`;
@@ -268,14 +270,14 @@ function desenharGrafico() {
   const im = P.dias.indexOf(P.min), anc = (i) => (i < n * 0.3 ? 'start' : i > n * 0.7 ? 'end' : 'middle');
   const eixo = [0, 30].map((i) => `<text x="${X(i)}" y="${alt - 4}" text-anchor="${i === 0 ? 'start' : i === n ? 'end' : 'middle'}">${i ? curta(P.dias[i].d) : 'Hoje'}</text>`).join('');
   el.innerHTML = `<svg viewBox="0 0 ${w} ${alt}" height="${alt}" tabindex="0" role="img" aria-label="Saldo começa em ${din(P.tem)}, chega ao mínimo de ${din(P.min.saldo)} em ${curta(P.min.d)} e termina em ${din(P.dias[n].saldo)}. Use as setas para ver cada dia.">
-    <line x1="4" x2="${w - 4}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mar-600)" stroke-width="1.500"/>
-    <defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <line x1="4" x2="${w - 4}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mata-200)" stroke-width="1.500"/>
+    <defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--principal)" stop-opacity=".16"/><stop offset="1" stop-color="var(--principal)" stop-opacity="0"/></linearGradient></defs>
     <path d="${cam}V${Y(mn)}H${X(0)}z" fill="url(#gr)"/>
-    <path d="${cam}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="${cam}" fill="none" stroke="var(--principal)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
     ${eixo}
-    <circle cx="${X(im)}" cy="${Y(P.min.saldo)}" r="6" fill="var(--sol-400)" stroke="var(--mar)" stroke-width="2"/>
+    <circle cx="${X(im)}" cy="${Y(P.min.saldo)}" r="6" fill="var(--sol-400)" stroke="var(--principal)" stroke-width="2.500"/>
     <text class="min num" x="${X(im) - (anc(im) === 'start' ? 4 : 0)}" y="${Y(P.min.saldo) + 23}" text-anchor="${anc(im)}">${din0(P.min.saldo)} ${im ? `em ${curta(P.min.d)}` : 'hoje'}</text>
-    <g id="mira" visibility="hidden"><line y1="${topo - 10}" y2="${alt - pe + 12}" stroke="var(--mata-200)" stroke-width="1"/><circle r="5" fill="#fff"/></g>
+    <g id="mira" visibility="hidden"><line y1="${topo - 10}" y2="${alt - pe + 12}" stroke="var(--linha-forte)" stroke-width="1"/><circle r="5" fill="var(--principal)"/></g>
     <rect width="${w}" height="${alt}" fill="transparent"/></svg><div class="dica" hidden></div>`;
   const svg = $('svg', el), mira = $('#mira', el), dica = $('.dica', el);
   let sel = 0;
@@ -409,20 +411,21 @@ function telaTarefas() {
     ${ab.length ? gr.filter((x) => x[1].length).map(([t, l, c]) => `<section class="dia ${c || ''}"><h3>${t}</h3><ul class="painel">${l.map((x) => linhaTarefa(x, !!c || t === 'Depois')).join('')}</ul></section>`).join('') : '<div class="vazio">Nada em aberto.</div>'}
     ${feitas.length ? `<details class="bloco"><summary style="cursor:pointer;padding:8px 0">Concluídas (${feitas.length})</summary><ul class="painel" style="margin-top:8px">${feitas.slice(0, 50).map((x) => linhaTarefa(x)).join('')}</ul></details>` : ''}</div>`;
 }
-const telaBoasVindas = () => `<div class="miolo inicio">${capa('Oi', '<button class="btn" data-a="comecar">Começar</button><button class="btn claro" data-a="exemplo">Ver exemplo</button>')}</div>`;
+const telaBoasVindas = () => capa('Oi', '<button class="btn sol" data-a="comecar">Começar</button><button class="btn vazado" data-a="exemplo">Ver exemplo</button>');
 
 /* ---------- O céu acompanha a hora ---------- */
 const ESTRELAS = `<svg class="estrelas">${Array.from({ length: 34 }, (_, i) => `<circle cx="${((i * 61.8) % 100).toFixed(1)}%" cy="${((i * 37.3) % 66).toFixed(1)}%" r="${i % 5 ? 1.2 : 2}"/>`).join('')}</svg>`;
-const NUVEM = '<svg class="nuvem" width="120" height="44" viewBox="0 0 120 44"><path fill="#fff" d="M20 44a16 16 0 0 1 0-32c3 0 5 .6 7.500 1.800A26 26 0 0 1 76 14a18 18 0 0 1 10-2.500A16.300 16.300 0 0 1 86 44z"/></svg>';
-const ceu = () => `<div class="ceu" aria-hidden="true">${ESTRELAS}<span class="astro"></span>${Temas.noite() ? '' : NUVEM + NUVEM}${Temas.cenario()}</div>`;
-const FASES = { amanhecer: [1, 0.95, 0.94], dia: [1, 1, 1], poente: [1.02, 0.87, 0.78], noite: [0.5, 0.56, 0.8] };
+const ceu = () => `<div class="ceu" aria-hidden="true">${ESTRELAS}${Temas.cenario()}</div>`;
+const FASES = { amanhecer: [1, 0.95, 0.94], dia: [1, 1, 1], poente: [1.02, 0.94, 0.88], noite: [0.84, 0.87, 0.98] };
+/** O palco escurece à noite, e a luz dos bichos acompanha. */
 function pintarCeu() {
-  const c = $('.capa');
-  if (!c) return;
-  const h = Temas.noite() ? 21.5 : horaAgora(), fase = h >= 5 && h < 7 ? 'amanhecer' : h >= 7 && h < 17 ? 'dia' : h >= 17 && h < 18.75 ? 'poente' : 'noite', noite = fase === 'noite';
-  const f = noite ? ((h + 24 - 18.75) % 24) / 10.25 : (h - 5) / 13.75, a = $('.astro', c);
-  if (c.dataset.fase !== fase) { c.dataset.fase = fase; Gato.luz(Temas.luz(fase, FASES[fase])); Temas.pintar(c, fase); Gato.tapete(Temas.LISTA[Temas.atual].sombra); }
-  a.style.setProperty('--x', f.toFixed(3)); a.style.setProperty('--y', (1 - Math.sin(Math.PI * f)).toFixed(3));
+  const h = horaAgora(), fase = Temas.noite() ? 'noite' : h >= 5 && h < 7 ? 'amanhecer' : h >= 7 && h < 17 ? 'dia' : h >= 17 && h < 18.75 ? 'poente' : 'noite', raiz = document.documentElement, chave = Temas.atual + fase;
+  if (raiz.dataset.fase !== fase || pintarCeu.de !== chave) {
+    pintarCeu.de = chave; raiz.dataset.fase = fase;
+    const cor = (n) => getComputedStyle(raiz).getPropertyValue(n).trim();
+    document.querySelector('meta[name=theme-color]').content = cor('--palco'); Gato.tapete(cor('--mata-200')); Toca.tapete(cor('--palco'));
+  }
+  Gato.luz(FASES[fase]); Toca.luz(FASES[fase]);
 }
 setInterval(() => { pintarCeu(); if ($('.capa')) mostrarHumor(); const t = $('.capa h1'); if (t && S.pronto) t.textContent = `${saudacao()}, ${S.nome}`; }, 60000);
 
@@ -430,6 +433,8 @@ setInterval(() => { pintarCeu(); if ($('.capa')) mostrarHumor(); const t = $('.c
  * Cada refeição enche 60 de 100, e a barriga esvazia em 48 horas. Com menos de 25, o bicho fica com fome.
  * O humor soma a barriga com um agrado por conta paga no mês. */
 const COMIDAS = { akira: [['racao', 'Ração'], ['sache', 'Sachê'], ['peixe', 'Peixe']], cutico: [['fruta', 'Fruta'], ['castanha', 'Castanha'], ['milho', 'Milho'], ['manga', 'Manga']] };
+/** O Akira mora no Início; o Cutico, na janela Marcar. */
+const CENA = { akira: Gato, cutico: Toca }, caixaDe = (k) => (k === 'akira' ? $('#tela .gato') : $('.gato', jan));
 const NOME_BICHO = { akira: 'Akira', cutico: 'Cutico' };
 const contasPagasNoMes = () => doMes(mesDe(hoje())).filter((l) => l.contaId && l.tipo === 'saida' && l.pago).length;
 const barriga = (k) => { const b = S.bichos[k]; return b ? Math.max(0, Math.min(100, b.nivel - Math.max(0, Date.now() - b.em) / 36e5 / 48 * 100)) : 50; };
@@ -438,42 +443,42 @@ function humor(k) {
   return { fome, cheio: b > 85, feliz: !fome && b + Math.min(25, contasPagasNoMes() * 5) >= 70 };
 }
 const comidaDe = (k) => (COMIDAS[k].some(([c]) => c === S.bichos[k]?.com) ? S.bichos[k].com : COMIDAS[k][0][0]);
-const mostrarHumor = () => Gato.estado(Object.fromEntries(Object.keys(COMIDAS).map((k) => { const h = humor(k); return [k, { fome: h.fome, feliz: h.feliz, comida: comidaDe(k) }]; })));
+const mostrarHumor = () => Object.keys(COMIDAS).forEach((k) => { const h = humor(k); CENA[k].estado({ [k]: { fome: h.fome, feliz: h.feliz, comida: comidaDe(k) } }); });
 let tCardapio;
 function fecharCardapio() { clearTimeout(tCardapio); $('.cardapio')?.remove(); }
 function abrirCardapio(k, zangou) {
-  const caixa = $('.gato');
+  const caixa = caixaDe(k);
   if (!caixa) return;
   fecharCardapio();
-  const bravo = Gato.bravos(), h = bravo ? { cheio: true } : humor(k), como = bravo ? 'está aborrecido. Dê um tempinho a ele.' : h.cheio ? 'está satisfeito' : h.fome ? 'está com fome' : h.feliz ? 'está feliz' : 'está tranquilo', d = document.createElement('div');
-  if (zangou) ['akira', 'cutico'].forEach((x) => subir(x, 'bravo'));
-  d.className = 'cardapio'; if (!h.cheio) d.style.setProperty('--meia', COMIDAS[k].length * 29 + 8 + 'px'); d.style.setProperty('--onde', Gato.onde(k));
-  d.innerHTML = `<p role="status">${zangou ? 'Eles se aborreceram com tantos toques.' : `${NOME_BICHO[k]} ${como}`}</p>${h.cheio ? '' : `<div>${COMIDAS[k].map(([c, n]) => `<button aria-label="Dar ${n.toLowerCase()} ao ${NOME_BICHO[k]}" title="${n}" ${at({ a: 'comida', k, c })}>${figura(c, 30)}</button>`).join('')}</div>`}`;
-  caixa.append(d);
+  const bravo = CENA[k].bravos(), h = bravo ? { cheio: true } : humor(k), como = bravo ? 'está aborrecido. Dê um tempinho a ele.' : h.cheio ? 'está satisfeito' : h.fome ? 'está com fome' : h.feliz ? 'está feliz' : 'está tranquilo', d = document.createElement('div');
+  if (zangou) subir(k, 'bravo');
+  d.className = 'cardapio'; d.style.setProperty('--onde', CENA[k].onde());
+  d.innerHTML = `<p role="status">${zangou ? `${NOME_BICHO[k]} se aborreceu com tantos toques.` : `${NOME_BICHO[k]} ${como}`}</p>${h.cheio ? '' : `<div>${COMIDAS[k].map(([c, n]) => `<button type="button" aria-label="Dar ${n.toLowerCase()} ao ${NOME_BICHO[k]}" title="${n}" ${at({ a: 'comida', k, c })}>${figura(c, 30)}</button>`).join('')}</div>`}`;
+  caixa.append(d); d.style.setProperty('--meia', d.offsetWidth / 2 + 'px');
   if (document.activeElement?.classList.contains('nome-bicho')) $('button', d)?.focus();
   if (k === 'akira' && !bravo) Gato.esperar(h.cheio ? 6 : 9);
   tCardapio = setTimeout(fecharCardapio, h.cheio ? 3000 : 9000);
 }
 function alimentar(k, com) {
-  if (humor(k).cheio || Gato.bravos()) return;
+  if (humor(k).cheio || CENA[k].bravos()) return;
   S.bichos = { ...S.bichos, [k]: { em: Date.now(), nivel: Math.min(100, Math.round(barriga(k)) + 60), com } };
   if (!gravar()) avisar('O navegador não deixou salvar. Baixe uma cópia em Ajustes.');
   fecharCardapio();
-  const s = Gato.comer(k, com);
-  setTimeout(() => { mostrarHumor(); if (!Gato.bravos()) subir(k, 'coracao', 'coracao', 'coracao'); }, s * 1000);
+  const s = CENA[k].comer(k, com);
+  setTimeout(() => { mostrarHumor(); if (!CENA[k].bravos()) subir(k, 'coracao', 'coracao', 'coracao'); }, s * 1000);
 }
 /** Desenhinhos que sobem do bicho: corações ou uma nuvem de braveza. */
 function subir(k, ...quais) {
-  const caixa = $('.gato');
+  const caixa = caixaDe(k);
   if (!caixa) return;
   const c = document.createElement('div');
-  c.className = 'coracoes'; c.setAttribute('aria-hidden', 'true'); c.style.left = Gato.onde(k);
+  c.className = 'coracoes'; c.setAttribute('aria-hidden', 'true'); c.style.left = CENA[k].onde();
   c.innerHTML = quais.map((q, i) => figura(q, quais.length > 1 ? (i % 2 ? 22 : 30) : 44)).join('');
   caixa.append(c); setTimeout(() => c.remove(), 2600);
 }
-Gato.tocar(abrirCardapio);
+Gato.tocar(abrirCardapio); Toca.tocar(abrirCardapio);
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.gato')) fecharCardapio(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharCardapio(); });
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if ($('.cardapio', jan)) e.preventDefault(); fecharCardapio(); }); // na janela, Esc fecha primeiro o cardápio
 
 /* ---------- Bilhetes na garrafa ---------- */
 const bilhetesAbertos = () => S.bilhetes.filter((b) => !b.data || b.data <= hoje());
@@ -523,21 +528,19 @@ const figura = (n, larg = 28) => { const f = FIGURAS[n], [v, d] = Array.isArray(
 function render() {
   const f = document.activeElement, alvo = f?.dataset?.a ? [...f.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : f?.id && f.id !== 'tela' ? '#' + f.id : '';
   Temas.aplicar(S.tema);
-  $('#marca-nome').textContent = S.nome ? `Carteirinha da ${S.nome}` : 'Carteirinha';
+  $('#marca-nome').textContent = S.nome || 'Carteirinha';
   $('#nav').hidden = !S.pronto;
   $('#nav').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" ${U.tela === k ? 'aria-current="page"' : ''}>${IC[k]}${t}</a>`).join('');
   const faixa = S.exemplo ? '<div class="miolo"><div class="faixa"><span>Dados de exemplo</span><button class="link" data-a="limpar-exemplo">Começar do zero</button></div></div>' : '';
-  $('#tela').innerHTML = !S.pronto || U.tela === 'escrever' ? telaBoasVindas() : faixa + { inicio: telaInicio, dinheiro: telaDinheiro, agenda: telaAgenda, tarefas: telaTarefas }[U.tela]();
+  $('#tela').innerHTML = !S.pronto || U.tela === 'escrever' ? telaBoasVindas() : { inicio: telaInicio, dinheiro: telaDinheiro, agenda: telaAgenda, tarefas: telaTarefas }[U.tela]() + faixa;
   if (U.tela === 'escrever') $('#tela').innerHTML = telaEscrever();
   U.colou = '';
-  if ($('.gato')) {
-    Gato.montar($('.gato'));
-    pintarCeu();
+  if (caixaDe('akira')) {
+    Gato.montar(caixaDe('akira'));
     mostrarHumor();
-    /* Uma frutinha para o Cutico por conta paga no mês. */
-    Gato.frutas(contasPagasNoMes());
     if (U.festa) { U.festa = false; Gato.acordar(); }
   }
+  pintarCeu();
   if (S.pronto && U.tela === 'inicio') desenharGrafico();
   if (alvo && !document.activeElement?.dataset?.a) document.querySelector(alvo)?.focus({ preventScroll: true });
 }
@@ -565,7 +568,6 @@ function avisar(txt, desfazer) {
 }
 
 /* ---------- Janela de formulário ---------- */
-const jan = $('#jan');
 const fechar = () => jan.close();
 /** campos: {n, r, t, meio, obrig, op, ajuda}. salvar(v) devolve {campo: 'erro'} para manter a janela aberta. */
 function formulario({ titulo, campos, v = {}, botao = 'Salvar', salvar, extras = [] }) {
@@ -690,7 +692,6 @@ function formQuitar({ conta, comp, id }) {
     salvar: (r) => concluir(() => {
       if (l) Object.assign(l, r, { pago: true });
       else { S.lanc.push({ id: novoId(), tipo: c.tipo, desc: c.nome, cat: c.cat, ...r, pago: true, contaId: c.id, comp }); U.colou = c.id + comp; }
-      Gato.feliz();
     }, feito ? 'Pagamento salvo' : entra ? 'Marcado como recebido' : 'Marcado como pago', true)
   });
 }
@@ -806,6 +807,10 @@ function formComp(id, d) {
       concluir(() => { if (c) Object.assign(c, r); else S.comp.push({ id: novoId(), ...r, exc: [] }); U.dia = c && r.rep ? U.dia : r.data; if (!c) U.calMes = mesDe(r.data); }, 'Compromisso salvo');
     }
   });
+  if (c) return;
+  /* O Cutico faz companhia a quem marca, com uma frutinha por conta paga no mês. */
+  $('.campos', jan).insertAdjacentHTML('beforebegin', '<div class="gato toca"></div>');
+  Toca.montar(caixaDe('cutico')); mostrarHumor(); Toca.frutas(contasPagasNoMes());
 }
 function formTarefa(id) {
   const t = S.tarefas.find((x) => x.id === id);
