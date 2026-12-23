@@ -55,7 +55,7 @@ const BICHOS = {
   caranguejo: ['Caranguejo', '#EE8E80', '<path fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" d="M6 15l-3.500 1M6.500 17.500l-3 2.500M18 15l3.500 1M17.500 17.500l3 2.500M6 12L4 9M18 12l2-3M9.500 10V7M14.500 10V7"/><ellipse cx="12" cy="14.500" rx="7" ry="5" fill="currentColor"/><path fill="currentColor" d="M4.500 9.500C1.500 9.500.8 6 2.500 3.500L4 6l2-2.500c1.500 2.500.5 6-1.500 6zM19.500 9.500c3 0 3.700-3.500 2-6L20 6l-2-2.500c-1.500 2.500-.5 6 1.500 6z"/><circle cx="9.500" cy="6.500" r="1.500" fill="currentColor"/><circle cx="14.500" cy="6.500" r="1.500" fill="currentColor"/><path fill="none" stroke="var(--cor)" stroke-width="1.200" stroke-linecap="round" d="M9.500 15.500c1.500 1.300 3.500 1.300 5 0"/>'],
   estrela: ['Estrela-do-mar', '#D3C3EE', '<path fill="currentColor" stroke="currentColor" stroke-width="2.500" stroke-linejoin="round" d="M12 3l2.700 6 6.300.7-4.700 4.300 1.300 6.500-5.600-3.300-5.600 3.300L7.700 14 3 9.700 9.300 9z"/><g fill="var(--cor)"><circle cx="10" cy="12" r="1.100"/><circle cx="14" cy="12" r="1.100"/><circle cx="12" cy="6" r=".7"/><circle cx="7" cy="18" r=".7"/><circle cx="17" cy="18" r=".7"/></g>']
 };
-const vazio = () => ({ v: 1, nome: 'Helen', pronto: false, exemplo: false, inicial: 0, lanc: [], contas: [], limites: {}, metas: [], comp: [], tarefas: [], desejos: [], datas: [], bilhetes: [], fechou: '', bichos: {}, tema: 'samba', visual: 2 });
+const vazio = () => ({ v: 1, nome: 'Helen', pronto: false, exemplo: false, inicial: 0, lanc: [], contas: [], limites: {}, metas: [], comp: [], tarefas: [], desejos: [], datas: [], bilhetes: [], fechou: '', bichos: {}, tema: 'samba', visual: 2, foto: '' });
 /** Cópias antigas não têm as listas novas. */
 const completa = (d) => ({ ...vazio(), ...d, ...(d.visual >= 2 ? {} : { tema: 'samba', visual: 2 }) }); // quem vem do visual antigo começa no Samba
 
@@ -78,6 +78,7 @@ function valido(d) {
     && lista(d.bilhetes ?? [], (x) => ehTxt(x.txt) && (!x.data || ehData(x.data)))
     && Object.values(d.bichos ?? {}).every((x) => x && Number.isFinite(x.em) && Number.isFinite(x.nivel) && ehTxt(x.com))
     && (d.tema === undefined || ehTxt(d.tema))
+    && (!d.foto || (ehTxt(d.foto) && d.foto.length < 2e5 && /^data:image\/(jpeg|png);base64,[\w+/=]+$/.test(d.foto)))
     && !!d.limites && typeof d.limites === 'object' && Object.values(d.limites).every(ehInt);
 }
 let leituraFalhou = false;
@@ -187,6 +188,7 @@ const textoAnos = (x, anos) => (x.conta && anos ? `faz ${anos} ano${anos > 1 ? '
 /* ---------- Ícones ---------- */
 const I = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
+  camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.200"/></svg>',
   inicio: I('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'),
   dinheiro: I('<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7a2 2 0 0 1 2-2h10v2"/><path d="M16 13.500h.01"/>'),
   agenda: I('<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>'),
@@ -411,6 +413,60 @@ function telaTarefas() {
     ${ab.length ? gr.filter((x) => x[1].length).map(([t, l, c]) => `<section class="dia ${c || ''}"><h3>${t}</h3><ul class="painel">${l.map((x) => linhaTarefa(x, !!c || t === 'Depois')).join('')}</ul></section>`).join('') : '<div class="vazio">Nada em aberto.</div>'}
     ${feitas.length ? `<details class="bloco"><summary style="cursor:pointer;padding:8px 0">Concluídas (${feitas.length})</summary><ul class="painel" style="margin-top:8px">${feitas.slice(0, 50).map((x) => linhaTarefa(x)).join('')}</ul></details>` : ''}</div>`;
 }
+/* ---------- Perfil ---------- */
+/** O aniversário é uma data especial de endereço fixo: aparece também na Agenda e sincroniza com ela. */
+const ANIV = 'aniversario', aniversario = () => S.datas.find((x) => x.id === ANIV);
+const retrato = () => (S.foto ? `<img src="${S.foto}" alt="">` : `<span aria-hidden="true">${esc((S.nome.trim()[0] || '?').toUpperCase())}</span>`);
+function telaPerfil() {
+  const h = hoje(), m = mesDe(h), x = aniversario(), p = x && proxima(x), n = p && difDias(h, p.d);
+  const contas = S.contas.filter((c) => c.tipo === 'saida' && contaVale(c, m)), pagas = contas.filter((c) => lancDaConta(c, m)?.pago).length;
+  const feitas = S.tarefas.filter((t) => t.feita && mesDe(iso(new Date(t.feita))) === m).length, metas = S.metas.filter((y) => guardado(y) < y.alvo);
+  return `<div class="miolo perfil"><section class="quem"><button class="foto" data-a="foto" aria-label="${S.foto ? 'Trocar foto' : 'Adicionar foto'}">${retrato()}<i>${IC.camera}</i></button>
+      <div><h1>${esc(S.nome)}</h1>${x ? `<p class="fraco">${n ? `Aniversário em ${+x.data.slice(8)} de ${MESES[+x.data.slice(5, 7) - 1]}, ${n === 1 ? 'falta 1 dia' : `faltam ${n} dias`}` : 'Hoje é seu aniversário'}</p>` : ''}<div class="acoes"><button class="btn claro" data-a="perfil">Editar perfil</button></div></div></section>
+    <section class="bloco"><div class="cab"><h2>${maiusc(MESES[+m.slice(5) - 1])}</h2><button class="link" ${at({ a: 'fechamento', m })}>Fechamento</button></div>
+      <dl class="resumo"><div><dt>Contas pagas</dt><dd class="num">${pagas} de ${contas.length}</dd></div><div><dt>Tarefas concluídas</dt><dd class="num">${feitas}</dd></div><div><dt>Metas em andamento</dt><dd class="num">${metas.length}</dd></div></dl>
+      ${metas.map((y) => { const g = guardado(y), q = Math.max(0, Math.floor(g / y.alvo * 100)); return `<div class="barra-l"><div class="barra-t"><b>${esc(y.nome)}</b><span class="num">${q}%</span></div><div class="trilho"><i style="width:${q}%"></i></div><small class="num">${din(g)} de ${din(y.alvo)}</small></div>`; }).join('')}</section></div>`;
+}
+function formPerfil() {
+  const x = aniversario();
+  formulario({
+    titulo: 'Editar perfil', v: { nome: S.nome, aniv: x?.data || '' },
+    campos: [{ n: 'nome', r: 'Nome', obrig: 1 }, { n: 'aniv', r: 'Data de nascimento', t: 'date', ajuda: 'O aniversário aparece na Agenda.' }],
+    extras: S.foto ? [{ r: 'Remover foto', fn: () => mudar(() => { S.foto = ''; }, 'Foto removida', true) }] : [],
+    salvar: (r) => {
+      if (r.aniv && (r.aniv > hoje() || r.aniv < '1900')) return { aniv: 'Confira o ano.' };
+      concluir(() => {
+        S.nome = r.nome;
+        if (!r.aniv) S.datas = S.datas.filter((y) => y.id !== ANIV);
+        else if (x) x.data = r.aniv;
+        else S.datas.push({ id: ANIV, nome: 'Meu aniversário', data: r.aniv, conta: true });
+      }, 'Perfil salvo');
+    }
+  });
+}
+/** Corta a foto em quadrado e reduz para 256 px: fica leve para guardar e sincronizar. */
+async function reduzirFoto(arq) {
+  const u = URL.createObjectURL(arq), im = new Image();
+  try {
+    im.src = u; await im.decode();
+    const L = im.naturalWidth, A = im.naturalHeight, q = Math.min(L, A), c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = c.height = 256; g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); g.imageSmoothingQuality = 'high';
+    g.drawImage(im, (L - q) / 2, (A - q) * 0.35, q, q, 0, 0, 256, 256); // em foto de pé, o rosto costuma ficar mais para cima
+    return c.toDataURL('image/jpeg', 0.85);
+  } finally { URL.revokeObjectURL(u); }
+}
+function escolherFoto() {
+  const i = document.createElement('input');
+  i.type = 'file'; i.accept = 'image/*';
+  i.onchange = async () => {
+    if (!i.files[0]) return;
+    let foto;
+    try { foto = await reduzirFoto(i.files[0]); } catch { return avisar('Não consegui abrir esta imagem. Tente outra.'); }
+    mudar(() => { S.foto = foto; }, 'Foto salva', true);
+  };
+  i.click();
+}
+
 const telaBoasVindas = () => capa('Oi', '<button class="btn sol" data-a="comecar">Começar</button><button class="btn vazado" data-a="exemplo">Ver exemplo</button>');
 
 /* ---------- O céu acompanha a hora ---------- */
@@ -529,10 +585,11 @@ function render() {
   const f = document.activeElement, alvo = f?.dataset?.a ? [...f.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : f?.id && f.id !== 'tela' ? '#' + f.id : '';
   Temas.aplicar(S.tema);
   $('#marca-nome').textContent = S.nome || 'Carteirinha';
-  $('#nav').hidden = !S.pronto;
+  $('#nav').hidden = $('#avatar').hidden = !S.pronto;
+  $('#avatar').innerHTML = retrato(); $('#avatar').toggleAttribute('aria-current', U.tela === 'perfil');
   $('#nav').innerHTML = NAV.map(([k, t]) => `<a href="#${k}" ${U.tela === k ? 'aria-current="page"' : ''}>${IC[k]}${t}</a>`).join('');
   const faixa = S.exemplo ? '<div class="miolo"><div class="faixa"><span>Dados de exemplo</span><button class="link" data-a="limpar-exemplo">Começar do zero</button></div></div>' : '';
-  $('#tela').innerHTML = !S.pronto || U.tela === 'escrever' ? telaBoasVindas() : { inicio: telaInicio, dinheiro: telaDinheiro, agenda: telaAgenda, tarefas: telaTarefas }[U.tela]() + faixa;
+  $('#tela').innerHTML = !S.pronto || U.tela === 'escrever' ? telaBoasVindas() : { inicio: telaInicio, dinheiro: telaDinheiro, agenda: telaAgenda, tarefas: telaTarefas, perfil: telaPerfil }[U.tela]() + faixa;
   if (U.tela === 'escrever') $('#tela').innerHTML = telaEscrever();
   U.colou = '';
   /* O Cutico tem uma frutinha por conta paga no mês. */
@@ -554,7 +611,7 @@ function rota() {
     if (t === 'bilhete') receberBilhete(a); else entrarSinc(a);
     return;
   }
-  const nova = NAV.some((n) => n[0] === t) || t === 'escrever' ? t : 'inicio', mudou = nova !== U.tela || (a && a !== U.aba);
+  const nova = NAV.some((n) => n[0] === t) || t === 'escrever' || t === 'perfil' ? t : 'inicio', mudou = nova !== U.tela || (a && a !== U.aba);
   U.tela = nova;
   U.aba = ABAS.some((x) => x[0] === a) ? a : 'lancamentos';
   render();
@@ -903,9 +960,9 @@ function exemplo() {
 
 /* ---------- Toques ---------- */
 const ACOES = {
-  ajustes, comecar: () => formSaldo(true),
-  exemplo: () => mudar(() => { const b = S.bilhetes, t = S.tema; S = exemplo(); S.tema = t; S.bilhetes.push(...b); }),
-  'limpar-exemplo': () => { const n = S.nome, t = S.tema, b = S.bilhetes.filter((x) => !x.exemplo); mudar(() => { S = vazio(); S.nome = n; S.tema = t; S.bilhetes = b; }, 'Exemplos apagados', true); formSaldo(true); },
+  ajustes, perfil: formPerfil, foto: escolherFoto, comecar: () => formSaldo(true),
+  exemplo: () => mudar(() => { const { bilhetes, tema, foto } = S, x = aniversario(); S = exemplo(); Object.assign(S, { tema, foto }); S.bilhetes.push(...bilhetes); if (x) S.datas.push(x); }),
+  'limpar-exemplo': () => { const { nome, tema, foto } = S, bilhetes = S.bilhetes.filter((x) => !x.exemplo), datas = S.datas.filter((x) => x.id === ANIV); mudar(() => { S = Object.assign(vazio(), { nome, tema, foto, bilhetes, datas }); }, 'Exemplos apagados', true); formSaldo(true); },
   'novo-lanc': (d) => formLanc(null, d.tipo), lanc: (d) => formLanc(d.id), conta: (d) => formConta(d.id), quitar: formQuitar, limite: (d) => formLimite(d.cat), meta: (d) => formMeta(d.id), aporte: (d) => formAporte(d.id, !!d.tirar),
   'novo-comp': (d) => formComp(null, d.d), comp: (d) => formComp(d.id, d.d), desejo: (d) => formDesejo(d.id), comprei: (d) => formComprei(d.id), data: (d) => formData(d.id), fechamento: (d) => fechamento(d.m),
   comida: (d) => alimentar(d.k, d.c),

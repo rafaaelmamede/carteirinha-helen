@@ -56,11 +56,15 @@ button{cursor:pointer}
 .topo .miolo{display:flex;align-items:center;gap:var(--e4);min-height:68px}
 .marca{font:800 27px/1 var(--fonte-titulo);letter-spacing:-.035em;color:inherit;text-decoration:none;white-space:nowrap}
 .nav{display:flex;gap:4px;margin-inline:auto;align-self:stretch}
-.nav[hidden]+.so-icone{margin-left:auto}
+.nav[hidden]~.so-icone{margin-left:auto!important}
 .nav a{position:relative;display:flex;align-items:center;gap:8px;padding:0 16px;color:inherit;text-decoration:none;opacity:.86}
 .nav a:hover{opacity:1} .nav a svg{display:none;width:23px;height:23px}
 /* A aba ativa ganha uma onda do calçadão */
 .nav a[aria-current]{opacity:1;font-weight:600} .nav a[aria-current]::after{content:"";position:absolute;left:50%;bottom:11px;width:32px;height:7px;margin-left:-16px;background:var(--sol-400);-webkit-mask:var(--onda) center/16px 7px repeat-x;mask:var(--onda) center/16px 7px repeat-x}
+.avatar,.foto{display:grid;place-items:center;flex:none;border-radius:50%;background:var(--sol-400);color:var(--mata-900);font-weight:800;text-decoration:none}
+.avatar{width:40px;height:40px;font-size:18px;overflow:hidden;box-shadow:0 0 0 2px var(--palco)} .avatar:hover,.avatar[aria-current]{box-shadow:0 0 0 2px var(--palco),0 0 0 4px var(--sol-400)}
+.avatar img,.foto img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.topo .avatar+.so-icone{margin-left:-6px}
 .topo .so-icone{color:inherit} .topo .so-icone:hover{background:rgb(255 255 255/.14)}
 .topo :focus-visible,.capa :focus-visible{outline-color:var(--sol-400)}
 
@@ -96,6 +100,11 @@ button{cursor:pointer}
 .c1{fill:var(--c1)} .c2{fill:var(--c2)} .c3{fill:var(--c3)} .c4{fill:var(--c4)} .jn{fill:var(--jn)}
 .moldura{fill:none;stroke:var(--c2);stroke-width:12} .anel{fill:none;stroke:var(--c4);stroke-width:5;stroke-linecap:round}
 .fio{fill:none;stroke:color-mix(in srgb,var(--palco),#000 38%);stroke-width:2.5} .soq{fill:color-mix(in srgb,var(--palco),#000 38%)} .luz{fill:#FFD765}
+/* Perfil */
+.miolo.perfil{max-width:800px}
+.quem{display:flex;align-items:center;gap:var(--e5)} .quem .acoes{margin-top:var(--e3)} .quem+.bloco{margin-top:var(--e6)}
+.foto{position:relative;width:148px;height:148px;padding:0;border:0;font-size:64px;line-height:1}
+.foto i{position:absolute;right:2px;bottom:2px;display:grid;place-items:center;width:42px;height:42px;border:3px solid var(--fundo);border-radius:50%;background:var(--principal);color:var(--sobre-principal)} .foto:hover i{background:var(--principal-forte)} .foto i svg{width:20px;height:20px}
 /* Garrafa com bilhete */
 .garrafa{position:absolute;z-index:2;left:24px;bottom:18px;padding:8px;border:0;background:none;border-radius:14px;line-height:0;rotate:-7deg;transition:rotate var(--mov)}
 .garrafa.nova{animation:chama 3.2s ease-in-out infinite} .garrafa:hover{rotate:0deg}
@@ -277,7 +286,8 @@ dialog[open]{animation:abrir 200ms ease-out} @keyframes abrir{from{transform:tra
 }
 @media (max-width:680px){
   .miolo{padding-inline:var(--e4)}
-  .topo .miolo{min-height:58px;justify-content:space-between} .marca{font-size:24px}
+  .topo .miolo{min-height:58px} .avatar{margin-left:auto;width:36px;height:36px;font-size:16px}
+  .foto{width:112px;height:112px;font-size:48px} .foto i{width:38px;height:38px} .quem{gap:var(--e4)} .marca{font-size:24px}
   .nav{position:fixed;z-index:15;inset:auto 0 0;height:calc(64px + env(safe-area-inset-bottom));margin:0;gap:0;padding:0 4px env(safe-area-inset-bottom);background:var(--palco);color:var(--sobre-palco)}
   .nav a{flex:1;flex-direction:column;justify-content:center;gap:3px;padding:0;font-size:13px} .nav a svg{display:block}
   .nav a[aria-current]::after{top:3px;bottom:auto} .nav a[aria-current] svg{color:var(--sol-400)}
